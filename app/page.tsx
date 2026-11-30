@@ -3179,7 +3179,7 @@ export default function FitaTaekwondoApp() {
                           <input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" disabled={isUploadingArticleMedia} onChange={handleArticleDocument} className="sr-only" />
                         </label>
                       </div>
-                      <p className="text-[11px] text-slate-500">Fino a 100 MB per foto e video, 4 MB per i documenti. Sul telefono, consenti l’accesso alle foto se richiesto dal dispositivo.</p>
+                      <p className="text-[11px] text-slate-500">Fino a 50 MB per foto e video, 4 MB per i documenti. Sul telefono, consenti l’accesso alle foto se richiesto dal dispositivo.</p>
                       {isUploadingArticleMedia && <p role="status" className="text-xs font-semibold text-blue-700">Caricamento file…</p>}
                     </div>
                   ) : (
@@ -3536,7 +3536,7 @@ export default function FitaTaekwondoApp() {
                       <input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" onChange={handleShowcaseFile} className="sr-only" />
                     </label>
                     {showcaseUrl.startsWith('/api/articles/media?') && <p className="flex items-center gap-1.5 break-all text-xs font-semibold text-violet-800"><CheckCircle className="h-4 w-4 shrink-0" /> {showcaseFileName || 'Video caricato'}</p>}
-                    <p className="text-xs text-slate-600">Se il telefono propone Google Foto, usa «Sfoglia file» e cerca il video nella memoria interna. I filmati della fotocamera si trovano di solito in DCIM/Camera. Video fino a 100 MB.</p>
+                    <p className="text-xs text-slate-600">Se il telefono propone Google Foto, usa «Sfoglia file» e cerca il video nella memoria interna. I filmati della fotocamera si trovano di solito in DCIM/Camera. Video fino a 50 MB.</p>
                   </div>
                 )}
               </fieldset>

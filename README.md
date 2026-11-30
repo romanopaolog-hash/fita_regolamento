@@ -1,6 +1,6 @@
 # FITA Regolamento
 
-Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Gli account sono gestiti con Clerk, i contenuti sono salvati in Vercel Blob privato.
+Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Il sito gira su Render (Francoforte); contenuti, segnalazioni, notifiche e file sono su Supabase (Francoforte). Gli account sono gestiti con Clerk, in attesa del passaggio a Supabase Auth.
 
 ## Avvio locale
 
@@ -9,28 +9,42 @@ npm ci
 npm run dev
 ```
 
-Il sito risponde su http://localhost:3000.
+Il sito risponde su http://localhost:3000. Servono le variabili d'ambiente in un file `.env.local`, mai da salvare nel repository.
 
 ## Variabili d'ambiente
 
 | Variabile | A cosa serve |
 | --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database e archivio file. La chiave service_role è solo lato server |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Accesso e gestione degli account (Clerk) |
-| `BLOB_READ_WRITE_TOKEN` | Archivio Vercel Blob (impostato da Vercel quando lo store è collegato al progetto) |
 | `FITA_ADMIN_EMAIL` | Email verificata che può promuoversi amministratore al primo accesso |
-| `CRON_SECRET` | Segreto che autorizza il backup giornaliero (`/api/cron/backup`) |
-| `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL` | Titolare e contatto mostrati in `/privacy` e `/termini` |
+| `SITE_URL` | Indirizzo pubblico del sito, usato nelle notifiche push |
+| `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL` | Titolare e contatto mostrati in `/privacy` e `/termini` (letti in fase di build) |
 
-## Backup dei contenuti
+## Database
 
-Ogni giorno alle 03:00 UTC Vercel Cron chiama `/api/cron/backup` (vedi `vercel.json`). La route copia `articles.json` e `news.json` in `fita-regolamento/backups/AAAA-MM-GG/` nello stesso store Blob e conserva gli ultimi 30 giorni.
+Lo schema è in `supabase/schema.sql`: si esegue una volta nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
 
-Per ripristinare un giorno, dal pannello Vercel Blob (o con la CLI `vercel blob`) copia il file di backup sopra l'originale:
+## Storico e ripristino dei contenuti
 
-- `fita-regolamento/backups/AAAA-MM-GG/articles.json` → `fita-regolamento/articles.json`
-- `fita-regolamento/backups/AAAA-MM-GG/news.json` → `fita-regolamento/news.json`
+Ogni salvataggio di articoli o news conserva la versione precedente nella tabella `content_history` per 90 giorni. Per ripristinare una versione, nell'SQL Editor:
 
-Gli utenti vedono i dati ripristinati al successivo caricamento della pagina.
+```sql
+-- versioni disponibili
+select id, version, saved_at, saved_by from content_history where key = 'articles' order by saved_at desc;
+
+-- ripristino (sostituire 123 con l'id scelto)
+update content_documents d set data = h.data, version = d.version + 1, updated_at = now(), updated_by = 'ripristino'
+from content_history h where h.id = 123 and d.key = h.key;
+```
+
+## Migrazione da Vercel Blob
+
+`scripts/migrate-blob-to-supabase.mjs` copia articoli, news, segnalazioni, iscrizioni push, chiavi VAPID, media e documenti, e verifica l'impronta di ogni file. Le istruzioni d'uso sono in testa allo script. Non modifica nulla su Vercel.
+
+## Deploy
+
+`render.yaml` descrive il servizio Render (piano gratuito, Francoforte, controllo di stato su `/api/health`). Il piano gratuito spegne il sito dopo 15 minuti senza visite: un servizio esterno che chiama `/api/health` ogni 10 minuti lo tiene attivo e mantiene attivo anche il progetto Supabase.
 
 ## Testi legali
 

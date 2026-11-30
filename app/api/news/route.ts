@@ -1,13 +1,12 @@
 import { after } from 'next/server';
 import { sendNewsPush } from '../../../lib/news-push';
 
-import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { isAccountApproved } from '../../../lib/account-approval';
+import { readContent, saveContent } from '../../../lib/storage';
 
 export const maxDuration = 60;
 
-const NEWS_PATH = 'fita-regolamento/news.json';
 const MAX_BODY_SIZE = 1_000_000;
 
 type NewsItem = {
@@ -23,15 +22,10 @@ type NewsItem = {
 };
 
 async function readNews() {
-  const blob = await get(NEWS_PATH, { access: 'private', useCache: false });
-  if (!blob) return { news: null, etag: null, url: null };
-
-  const text = await new Response(blob.stream).text();
-  const data = JSON.parse(text) as { news?: NewsItem[] };
+  const { data, etag } = await readContent<{ news?: NewsItem[] }>('news');
+  if (!data) return { news: null, etag: null };
   if (!Array.isArray(data.news)) throw new Error('Invalid shared news data');
-
-  const metadata = await head(blob.blob.url);
-  return { news: data.news, etag: metadata.etag, url: blob.blob.url };
+  return { news: data.news, etag };
 }
 
 function isValidNews(value: unknown): value is NewsItem[] {
@@ -118,49 +112,27 @@ export async function PUT(request: Request) {
       return Response.json({ error: 'Formato delle news non valido.' }, { status: 400, headers: noStoreHeaders() });
     }
 
-    stage = 'lettura archivio Blob';
+    stage = 'lettura archivio';
     const current = await readNews();
     if ((payload.etag ?? null) !== current.etag) {
       return Response.json(current, { status: 409, headers: noStoreHeaders() });
     }
 
-    stage = 'lettura metadati Blob';
-    const metadata = current.url ? await head(current.url) : null;
-    if ((metadata?.etag ?? null) !== current.etag) {
+    stage = 'scrittura archivio';
+    const etag = await saveContent('news', { news: payload.news, updatedAt: new Date().toISOString() }, current.etag, userId);
+    if (!etag) {
       const latest = await readNews();
       return Response.json(latest, { status: 409, headers: noStoreHeaders() });
     }
-
-    stage = 'scrittura archivio Blob';
-    try {
-      const saved = await put(
-        NEWS_PATH,
-        JSON.stringify({ news: payload.news, updatedAt: new Date().toISOString() }),
-        {
-          access: 'private',
-          allowOverwrite: true,
-          contentType: 'application/json',
-          cacheControlMaxAge: 60,
-          ...(metadata?.etag ? { ifMatch: metadata.etag } : {}),
-        },
-      );
-      const previousIds = new Set(current.news?.map(item => item.id));
-      const newItems = payload.news.filter(item => !previousIds.has(item.id) && typeof item.publishedAt === 'string');
-      if (newItems.length) {
-        after(async () => {
-          try { await Promise.all(newItems.map(item => sendNewsPush(item))); }
-          catch { console.warn('[news-push] Dispatch failed'); }
-        });
-      }
-      return Response.json({ etag: saved.etag }, { headers: noStoreHeaders() });
-    } catch (error) {
-      if (error instanceof BlobPreconditionFailedError) {
-        const latest = await readNews();
-        return Response.json(latest, { status: 409, headers: noStoreHeaders() });
-      }
-      console.error('[news] Blob write exception', error);
-      throw error;
+    const previousIds = new Set(current.news?.map(item => item.id));
+    const newItems = payload.news.filter(item => !previousIds.has(item.id) && typeof item.publishedAt === 'string');
+    if (newItems.length) {
+      after(async () => {
+        try { await Promise.all(newItems.map(item => sendNewsPush(item))); }
+        catch { console.warn('[news-push] Dispatch failed'); }
+      });
     }
+    return Response.json({ etag }, { headers: noStoreHeaders() });
   } catch (error) {
     console.error(`[news] save failed during ${stage}`, error);
     return Response.json(

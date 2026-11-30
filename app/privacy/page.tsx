@@ -35,13 +35,14 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="4. Fornitori e trasferimenti fuori dall’Unione europea">
-        <p>I dati sono trattati per conto del titolare dai seguenti fornitori, che hanno sede negli Stati Uniti:</p>
+        <p>Sito, database e file sono su server nell’Unione europea (Francoforte, Germania). I dati sono trattati per conto del titolare dai seguenti fornitori:</p>
         <ul className="list-disc space-y-1 pl-5">
-          <li><strong>Vercel Inc.</strong>: hosting del sito e archiviazione dei contenuti, delle segnalazioni e delle iscrizioni alle notifiche.</li>
-          <li><strong>Clerk Inc.</strong>: gestione degli account e dell’accesso. Clerk aderisce all’EU-U.S. Data Privacy Framework.</li>
+          <li><strong>Render Services Inc.</strong>: hosting del sito, su server a Francoforte.</li>
+          <li><strong>Supabase Inc.</strong>: database e archivio file (contenuti, segnalazioni, iscrizioni alle notifiche), su server a Francoforte.</li>
+          <li><strong>Clerk Inc.</strong> (Stati Uniti): gestione degli account e dell’accesso. Clerk aderisce all’EU-U.S. Data Privacy Framework.</li>
           <li><strong>Servizi push del browser</strong> (per esempio Google, Apple o Mozilla): ricevono le notifiche cifrate da recapitare al dispositivo.</li>
         </ul>
-        <p>I trasferimenti verso gli Stati Uniti avvengono sulla base della decisione di adeguatezza della Commissione europea per le organizzazioni aderenti al Data Privacy Framework o di clausole contrattuali standard (artt. 45 e 46 GDPR).</p>
+        <p>Render, Supabase e Clerk sono società con sede negli Stati Uniti. Eventuali trasferimenti verso gli Stati Uniti avvengono sulla base della decisione di adeguatezza della Commissione europea per le organizzazioni aderenti al Data Privacy Framework o di clausole contrattuali standard (artt. 45 e 46 GDPR).</p>
         <p>Alcuni articoli includono video di YouTube (in modalità senza cookie) o di Instagram: quando li apri, il tuo browser si collega direttamente a quei servizi, che trattano i dati secondo le proprie informative.</p>
       </LegalSection>
 
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Dati dell’account e preferenze: finché l’account esiste. Alla cancellazione vengono eliminati anche iscrizioni push e segnalazioni collegate.</li>
           <li>Iscrizioni push: fino alla disattivazione delle notifiche o alla cancellazione dell’account.</li>
-          <li>Copie di sicurezza dei contenuti del portale: 30 giorni.</li>
+          <li>Versioni precedenti dei contenuti del portale: 90 giorni.</li>
         </ul>
       </LegalSection>
 
