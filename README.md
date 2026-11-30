@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FITA Regolamento
 
-## Getting Started
+Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Gli account sono gestiti con Clerk, i contenuti sono salvati in Vercel Blob privato.
 
-First, run the development server:
+## Avvio locale
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Il sito risponde su http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variabili d'ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variabile | A cosa serve |
+| --- | --- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Accesso e gestione degli account (Clerk) |
+| `BLOB_READ_WRITE_TOKEN` | Archivio Vercel Blob (impostato da Vercel quando lo store è collegato al progetto) |
+| `FITA_ADMIN_EMAIL` | Email verificata che può promuoversi amministratore al primo accesso |
+| `CRON_SECRET` | Segreto che autorizza il backup giornaliero (`/api/cron/backup`) |
+| `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL` | Titolare e contatto mostrati in `/privacy` e `/termini` |
 
-## Learn More
+## Backup dei contenuti
 
-To learn more about Next.js, take a look at the following resources:
+Ogni giorno alle 03:00 UTC Vercel Cron chiama `/api/cron/backup` (vedi `vercel.json`). La route copia `articles.json` e `news.json` in `fita-regolamento/backups/AAAA-MM-GG/` nello stesso store Blob e conserva gli ultimi 30 giorni.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Per ripristinare un giorno, dal pannello Vercel Blob (o con la CLI `vercel blob`) copia il file di backup sopra l'originale:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `fita-regolamento/backups/AAAA-MM-GG/articles.json` → `fita-regolamento/articles.json`
+- `fita-regolamento/backups/AAAA-MM-GG/news.json` → `fita-regolamento/news.json`
 
-## Deploy on Vercel
+Gli utenti vedono i dati ripristinati al successivo caricamento della pagina.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Testi legali
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+L'informativa (`app/privacy/page.tsx`) e i termini (`app/termini/page.tsx`) condividono la versione in `lib/legal.ts`. Quando li modifichi, aggiorna `LEGAL_VERSION`: in registrazione l'utente accetta quella versione, salvata nei metadati dell'account.
+
+## Controlli
+
+Su ogni pull request GitHub Actions verifica che `package-lock.json` sia allineato, che il codice compili (`tsc`) e che le dipendenze non abbiano vulnerabilità gravi.

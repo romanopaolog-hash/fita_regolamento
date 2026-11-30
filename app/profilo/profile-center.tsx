@@ -280,6 +280,10 @@ export default function ProfileCenter() {
           } }} />
         </section>
 
+        <p className="text-center text-xs text-slate-600">
+          <Link href="/privacy" className="underline">Informativa privacy</Link>{' · '}
+          <Link href="/termini" className="underline">Termini d’uso</Link>
+        </p>
       </div>
     </main>
   );

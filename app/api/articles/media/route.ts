@@ -74,7 +74,9 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get('file');
-    if (!(file instanceof File) || !(file.type.startsWith('image/') || file.type.startsWith('video/'))) {
+    // Same allow-list as client uploads: SVG and other scriptable types are rejected.
+    const allowedTypes: readonly string[] = Object.values(ARTICLE_MEDIA_TYPES);
+    if (!(file instanceof File) || !allowedTypes.includes(file.type)) {
       return Response.json({ error: 'Seleziona un’immagine o un video.' }, { status: 400, headers: noStore });
     }
     if (file.size > MAX_MEDIA_SIZE) {

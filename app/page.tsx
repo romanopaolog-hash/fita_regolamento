@@ -3265,6 +3265,10 @@ export default function FitaTaekwondoApp() {
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
           <p className="text-white font-bold">Federazione Italiana Taekwondo © 2026</p>
           <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
+          <p className="text-[11px]">
+            <a href="/privacy" className="text-slate-300 underline hover:text-white">Informativa privacy</a>{' · '}
+            <a href="/termini" className="text-slate-300 underline hover:text-white">Termini d’uso</a>
+          </p>
         </div>
       </footer>
 
