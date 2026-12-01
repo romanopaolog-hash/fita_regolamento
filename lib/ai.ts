@@ -4,8 +4,9 @@ import { supabaseAdmin } from './supabase-admin';
 // Fornitori AI: Cloudflare Workers AI (principale) e Groq (riserva, solo testo e trascrizione).
 // Nessun contenuto viene salvato: nel registro ai_usage finiscono solo modello, esito e consumi.
 
+// Il modello delle risposte si può cambiare da Render (AI_CHAT_MODEL) senza modificare il codice.
 export const AI_MODELS = {
-  cloudflareChat: '@cf/mistralai/mistral-small-3.1-24b-instruct',
+  cloudflareChat: process.env.AI_CHAT_MODEL || '@cf/mistralai/mistral-small-3.1-24b-instruct',
   cloudflareEmbedding: '@cf/baai/bge-m3',
   cloudflareTranscription: '@cf/openai/whisper-large-v3-turbo',
   groqChat: 'openai/gpt-oss-120b',
@@ -147,7 +148,8 @@ export async function chatCompletion(messages: ChatMessage[]): Promise<{ text: s
   try {
     return { text: await cloudflareChat(messages), provider: 'cloudflare', model: AI_MODELS.cloudflareChat };
   } catch (error) {
-    if (!(error instanceof AiError) || !error.exhausted) throw error;
+    // Qualsiasi problema di Cloudflare (quota, errore, servizio giù) fa passare alla riserva.
+    if (!(error instanceof AiError)) throw error;
     console.warn('[ai] cloudflare chat unavailable, falling back to groq:', error.message);
   }
   return { text: await groqChat(messages), provider: 'groq', model: AI_MODELS.groqChat };
@@ -171,7 +173,7 @@ export async function transcribe(audio: Uint8Array, contentType: string): Promis
     });
     return { text: String(result.text ?? '').trim(), provider: 'cloudflare' };
   } catch (error) {
-    if (!(error instanceof AiError) || !error.exhausted) throw error;
+    if (!(error instanceof AiError)) throw error;
     console.warn('[ai] cloudflare transcription unavailable, falling back to groq:', error.message);
   }
 

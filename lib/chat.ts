@@ -132,8 +132,21 @@ async function logEvent(outcome: string, provider: string | null, citations: num
   if (error) console.error('[chat] event log failed', error.message);
 }
 
+const STOPWORDS = new Set(('quale quali quanto quanti quante come dove quando perché perche sono essere della delle dello degli '
+  + 'nella nelle nello negli alla alle allo agli dalla dalle dallo dagli sulla sulle sullo sugli questo questa questi queste '
+  + 'quello quella quelli quelle anche ancora molto tutto tutti tutte cosa deve devono posso puoi può fare viene vengono '
+  + 'with what which when where that this from have does there their about').split(' '));
+
+/** Parole significative della domanda, unite con OR: basta che un passaggio ne contenga una. */
+function keywordQuery(question: string) {
+  const words = question.toLowerCase().normalize('NFC').match(/[\p{L}\p{N}-]{3,}/gu) ?? [];
+  return [...new Set(words.filter(word => !STOPWORDS.has(word)))].slice(0, 12).join(' or ');
+}
+
 async function searchByWords(question: string): Promise<Excerpt[]> {
-  const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: question, p_count: MAX_EXCERPTS });
+  const query = keywordQuery(question);
+  if (!query) return [];
+  const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: query, p_count: MAX_EXCERPTS });
   if (error) throw error;
   return data as Excerpt[];
 }
@@ -142,7 +155,7 @@ function searchModeAnswer(excerpts: Excerpt[]): ChatAnswer {
   if (!excerpts.length) return { kind: 'not_found', text: NOT_FOUND_MESSAGE };
   return {
     kind: 'search',
-    text: 'L\'assistente AI non è disponibile in questo momento (limite giornaliero raggiunto). Ecco i passaggi dei documenti ufficiali che contengono le parole cercate:',
+    text: 'L\'assistente AI non è disponibile in questo momento (quota del giorno esaurita o servizio non raggiungibile). Non posso formulare una risposta, ma ecco i passaggi dei documenti ufficiali che contengono le parole della tua domanda:',
     citations: excerpts.map((excerpt, index) => toCitation(excerpt, index + 1)),
   };
 }
@@ -186,9 +199,16 @@ export async function answerQuestion(question: string): Promise<ChatAnswer> {
     return answer;
   }
 
+  if (process.env.CHAT_DEBUG === '1') console.log('[chat] risposta grezza', reply.provider, JSON.stringify(reply.text));
   // 3. Verifica: solo citazioni ai passaggi forniti; senza citazioni valide la risposta non si mostra.
+  // I modelli scrivono le citazioni in modi diversi ([1, 2], [1-2], 【1】): si portano tutte alla forma [1][2].
+  const normalized = reply.text
+    .replace(/【\s*(\d{1,2})[^】]*】/g, '[$1]')
+    .replace(/\[(\d{1,2})\s*[-–]\s*(\d{1,2})\]/g, (_m, a: string, b: string) =>
+      Array.from({ length: Math.max(0, Math.min(Number(b), excerpts.length) - Number(a) + 1) }, (_x, i) => `[${Number(a) + i}]`).join(''))
+    .replace(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]/g, (_m, list: string) => list.split(/[,;]/).map(n => `[${n.trim()}]`).join(''));
   const used = new Set<number>();
-  const text = reply.text.replace(/\[(\d{1,2})\]/g, (match, value: string) => {
+  const text = normalized.replace(/\[(\d{1,2})\]/g, (match, value: string) => {
     const n = Number(value);
     if (n >= 1 && n <= excerpts.length) { used.add(n); return match; }
     return '';

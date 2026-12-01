@@ -22,7 +22,7 @@ Il sito risponde su http://localhost:3000. Servono le variabili d'ambiente in un
 
 ## Database
 
-Lo schema è in `supabase/schema.sql`, `supabase/auth.sql` e `supabase/sources.sql` (documenti ufficiali): si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
+Lo schema è in `supabase/schema.sql`, `supabase/auth.sql`, `supabase/sources.sql` (documenti ufficiali) e `supabase/chat.sql` (assistente AI): si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
 
 ## Primo amministratore
 
@@ -50,6 +50,12 @@ from content_history h where h.id = 123 and d.key = h.key;
 ## Documenti ufficiali
 
 La pagina `/fonti` raccoglie i regolamenti originali in PDF (WT, FITA, ETU). Un admin crea il documento e importa il PDF dal computer o da un link ufficiale; il PDF diventa una bozza, con il testo di ogni pagina salvato in `source_pages`. Quando l'admin la approva diventa la versione in vigore e la precedente passa allo storico. L'importazione da link accetta solo https e gli host in `SOURCE_URL_HOSTS` (predefiniti: `worldtaekwondo.org`, `taekwondoitalia.it`) e scarica il file una sola volta, su richiesta dell'admin.
+
+## Assistente AI
+
+La pagina `/assistente` risponde alle domande usando **solo** i documenti ufficiali in vigore: cerca i passaggi più vicini alla domanda (bge-m3 e pgvector), chiede la risposta al modello con l'obbligo di citare i passaggi e scarta le citazioni inventate. Senza citazioni valide risponde che non ha trovato la risposta. Le risposte usano Mistral Small 3.1 su Cloudflare Workers AI; se Cloudflare non risponde o la quota gratuita del giorno è finita si passa a Groq (gpt-oss-120b) e poi alla sola ricerca per parole. La dettatura usa Whisper, con la stessa riserva, e l'audio non viene salvato.
+
+Variabili: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` (permessi Workers AI), `GROQ_API_KEY` (account con Zero Data Retention attivo). Facoltative: `AI_CHAT_MODEL`, `CHAT_DAILY_LIMIT` e `TRANSCRIPTION_DAILY_LIMIT` (predefiniti 30). Gli admin vedono consumi, quota rimasta e stato dell'indice in `/assistente/gestione`.
 
 ## Deploy
 
