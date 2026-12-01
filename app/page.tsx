@@ -26,6 +26,7 @@ import {
   Bell,
   FileText,
   MessageSquare,
+  BotMessageSquare,
   Download,
   Calendar,
   MapPin,
@@ -3265,7 +3266,7 @@ export default function FitaTaekwondoApp() {
 
       {/* FOOTER */}
       <footer className="hidden md:block bg-[#0B1B3D] text-slate-400 text-xs py-6 border-t border-slate-800 w-full mt-auto">
-        <div className="max-w-7xl mx-auto pl-6 pr-24 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto pl-6 pr-60 flex items-center justify-between gap-4">
           <p className="text-white font-bold">Federazione Italiana Taekwondo © 2026</p>
           <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
           <p className="text-[11px]">
@@ -3277,8 +3278,15 @@ export default function FitaTaekwondoApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       {user && (
-        <a href="/assistente" aria-label="Apri l'assistente AI" title="Assistente AI" className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#A60F2D] text-white shadow-lg ring-4 ring-white/70 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
-          <MessageSquare className="h-6 w-6" aria-hidden="true" />
+        <a href="/assistente" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className="group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2.5 rounded-full bg-[#A60F2D] py-2 pl-2 pr-4 text-white shadow-lg shadow-black/25 ring-2 ring-white transition hover:bg-[#8a0c25] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#A60F2D]">
+            <BotMessageSquare className="h-5 w-5" aria-hidden="true" />
+            <Sparkles className="absolute -right-1 -top-1 h-4 w-4 fill-amber-300 text-amber-400" aria-hidden="true" />
+          </span>
+          <span className="flex flex-col text-left leading-tight">
+            <span className="text-sm font-black">Assistente AI</span>
+            <span className="text-[11px] font-semibold text-white/85">Chiedi sui regolamenti</span>
+          </span>
         </a>
       )}
       <nav aria-label="Navigazione principale" className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0B1B3D] text-slate-300 border-t border-slate-800 z-40 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-stretch shadow-2xl">
