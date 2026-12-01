@@ -2330,6 +2330,16 @@ export default function FitaTaekwondoApp() {
           {/* HOME / NEWS */}
           {activeSectionId === 'home' && (
             <div className="space-y-4 sm:space-y-6">
+              <a href="/fonti" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#0B1B3D] sm:p-5">
+                <span className="flex items-center gap-3">
+                  <FileText className="h-6 w-6 shrink-0 text-[#A60F2D]" aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-black text-[#0B1B3D] sm:text-base">Documenti ufficiali</span>
+                    <span className="block text-xs text-slate-600">Regolamenti WT, FITA ed ETU in PDF: versione in vigore e storico</span>
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-lg font-bold text-[#0B1B3D]">→</span>
+              </a>
               <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
