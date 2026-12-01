@@ -1,6 +1,7 @@
 import { requireAccess } from '../../../../lib/access';
 import { cleanText, fail, noStore, sameOrigin } from '../../../../lib/auth-routes';
 import { removeFiles } from '../../../../lib/storage';
+import { indexVersion } from '../../../../lib/chat';
 import {
   SourceError, approveVersion, cleanUrl, fetchSourcePdf, importVersion, readUploadedPdf, rejectVersion,
 } from '../../../../lib/sources';
@@ -65,10 +66,21 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json() as { versionId?: unknown; action?: unknown };
     if (!isId(body.versionId)) return fail('Versione non valida.', 400);
-    if (body.action === 'approve') await approveVersion(body.versionId, access.userId);
-    else if (body.action === 'reject') await rejectVersion(body.versionId, access.userId);
-    else return fail('Azione non valida.', 400);
-    return Response.json({ ok: true }, { headers: noStore });
+    if (body.action === 'reject') {
+      await rejectVersion(body.versionId, access.userId);
+      return Response.json({ ok: true }, { headers: noStore });
+    }
+    if (body.action !== 'approve') return fail('Azione non valida.', 400);
+    await approveVersion(body.versionId, access.userId);
+    // La versione in vigore entra subito nell'indice dell'assistente AI. Se l'AI non è disponibile,
+    // l'approvazione resta valida e l'indice si ricostruisce dal pannello AI.
+    try {
+      const { chunks } = await indexVersion(body.versionId);
+      return Response.json({ ok: true, indexed: chunks }, { headers: noStore });
+    } catch (error) {
+      console.error('[sources] indexing failed', error);
+      return Response.json({ ok: true, indexed: null }, { headers: noStore });
+    }
   } catch (error) {
     if (error instanceof SourceError) return fail(error.message, error.status);
     console.error('[sources] review failed', error);

@@ -25,6 +25,7 @@ import {
   Link as LinkIcon,
   Bell,
   FileText,
+  MessageSquare,
   Download,
   Calendar,
   MapPin,
@@ -2330,6 +2331,16 @@ export default function FitaTaekwondoApp() {
           {/* HOME / NEWS */}
           {activeSectionId === 'home' && (
             <div className="space-y-4 sm:space-y-6">
+              <a href="/assistente" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#0B1B3D] sm:p-5">
+                <span className="flex items-center gap-3">
+                  <MessageSquare className="h-6 w-6 shrink-0 text-[#A60F2D]" aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-black text-[#0B1B3D] sm:text-base">Assistente AI</span>
+                    <span className="block text-xs text-slate-600">Domande sui regolamenti, anche a voce: risposte solo dai documenti ufficiali, con la fonte</span>
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-lg font-bold text-[#0B1B3D]">→</span>
+              </a>
               <a href="/fonti" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#0B1B3D] sm:p-5">
                 <span className="flex items-center gap-3">
                   <FileText className="h-6 w-6 shrink-0 text-[#A60F2D]" aria-hidden="true" />
