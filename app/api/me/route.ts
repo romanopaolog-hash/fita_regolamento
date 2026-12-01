@@ -9,6 +9,9 @@ export async function GET() {
   try {
     const { userId } = await auth();
     if (!userId) return fail('Accesso richiesto.', 401);
+    // Primo accesso con Google non ancora completato: manca il profilo.
+    const { data: profile } = await supabaseAdmin().from('profiles').select('id').eq('id', userId).maybeSingle();
+    if (!profile) return fail('Profilo da completare.', 409);
     const user = await (await accountsClient()).users.getUser(userId);
     if (user.banned) return fail('Account bloccato.', 403);
     return Response.json({ user }, { headers: noStore });

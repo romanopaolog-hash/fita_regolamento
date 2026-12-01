@@ -1,26 +1,41 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { getAccountRegion, REGIONS } from '../lib/account-preferences';
 import { MINIMUM_AGE } from '../lib/legal';
+import { GoogleButton } from '../lib/portal-auth';
 
 // Mantenuto per compatibilità con i componenti che lo passano ancora a SignIn.
 export const authAppearance = {};
 
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm';
 
-export function RegistrationForm({ embedded = false }: { embedded?: boolean }) {
+/** Registrazione con email, oppure (google) completamento del profilo dopo il primo accesso con Google. */
+export function RegistrationForm({ embedded = false, google = false }: { embedded?: boolean; google?: boolean }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [suggested, setSuggested] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
+
+  useEffect(() => {
+    if (!google) return;
+    void fetch('/api/auth/complete-profile', { cache: 'no-store', credentials: 'same-origin' })
+      .then(r => r.ok ? r.json() : null)
+      .then((data: { email: string; firstName: string; lastName: string; complete: boolean } | null) => {
+        if (!data) { window.location.assign('/sign-in'); return; }
+        if (data.complete) { window.location.assign('/'); return; }
+        setSuggested(data);
+      })
+      .catch(() => setError('Connessione non riuscita.'));
+  }, [google]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (data.get('password') !== data.get('confirm')) { setError('Le due password non coincidono.'); return; }
+    if (!google && data.get('password') !== data.get('confirm')) { setError('Le due password non coincidono.'); return; }
     setBusy(true);
     setError('');
-    const response = await fetch('/api/auth/sign-up', {
+    const response = await fetch(google ? '/api/auth/complete-profile' : '/api/auth/sign-up', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -44,17 +59,25 @@ export function RegistrationForm({ embedded = false }: { embedded?: boolean }) {
     window.location.assign('/');
   };
 
+  if (google && !suggested) {
+    return <p className="text-sm text-slate-600">{error || 'Caricamento…'}</p>;
+  }
+
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm">
-      <h2 className="text-xl font-bold text-[#0B1B3D]">Crea un account</h2>
+      <h2 className="text-xl font-bold text-[#0B1B3D]">{google ? 'Completa il profilo' : 'Crea un account'}</h2>
+      {google
+        ? <p className="text-xs text-slate-600">Accesso con Google come <strong>{suggested?.email}</strong>. Mancano solo questi dati.</p>
+        : <><GoogleButton label="Registrati con Google" /><p className="text-center text-xs text-slate-500">oppure con email e password</p></>}
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm font-semibold text-slate-800">Nome
-          <input name="firstName" required maxLength={60} autoComplete="given-name" className={inputClass} />
+          <input name="firstName" required maxLength={60} autoComplete="given-name" defaultValue={suggested?.firstName} className={inputClass} />
         </label>
         <label className="block text-sm font-semibold text-slate-800">Cognome
-          <input name="lastName" required maxLength={60} autoComplete="family-name" className={inputClass} />
+          <input name="lastName" required maxLength={60} autoComplete="family-name" defaultValue={suggested?.lastName} className={inputClass} />
         </label>
       </div>
+      {!google && <>
       <label className="block text-sm font-semibold text-slate-800">Email
         <input name="email" type="email" required autoComplete="email" className={inputClass} />
       </label>
@@ -64,6 +87,7 @@ export function RegistrationForm({ embedded = false }: { embedded?: boolean }) {
       <label className="block text-sm font-semibold text-slate-800">Ripeti la password
         <input name="confirm" type="password" required minLength={10} autoComplete="new-password" className={inputClass} />
       </label>
+      </>}
       <label className="block text-sm font-semibold text-slate-800">
         Regione di appartenenza
         <select required name="region" defaultValue="" className={inputClass}>
@@ -87,8 +111,8 @@ export function RegistrationForm({ embedded = false }: { embedded?: boolean }) {
         </span>
       </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-      <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Registrazione…' : 'Crea account'}</button>
-      {!embedded && <p className="text-center text-xs text-slate-600">Hai già un account? <Link className="font-semibold text-blue-700 underline" href="/sign-in">Accedi</Link></p>}
+      <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Salvataggio…' : google ? 'Salva e continua' : 'Crea account'}</button>
+      {!embedded && !google && <p className="text-center text-xs text-slate-600">Hai già un account? <Link className="font-semibold text-blue-700 underline" href="/sign-in">Accedi</Link></p>}
     </form>
   );
 }
