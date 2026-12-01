@@ -218,7 +218,7 @@ function VersionRow({ version }: { version: Version }) {
         </p>
         <p className="text-xs text-slate-600">
           {version.effectiveDate ? `In vigore dal ${formatDate(version.effectiveDate)} · ` : ''}
-          {version.pageCount} pagine · {formatSize(version.fileSize)}
+          {version.pageCount === 1 ? '1 pagina' : `${version.pageCount} pagine`} · {formatSize(version.fileSize)}
         </p>
         {version.notes && <p className="mt-1 text-xs text-slate-600">{version.notes}</p>}
       </div>
@@ -373,7 +373,7 @@ function ImportForm({ source, onDone }: { source: Source; onDone: (text: string)
         result = await send('/api/sources/versions', 'POST', { ...common, mode: 'link', url: data.get('url') }) as typeof result;
       }
       const empty = result?.emptyPages ? ` (${result.emptyPages} pagine senza testo)` : '';
-      await onDone(`Bozza importata: ${result?.pageCount ?? '?'} pagine${empty}. Controllala e approvala per pubblicarla.`);
+      await onDone(`Bozza importata: ${result?.pageCount === 1 ? '1 pagina' : `${result?.pageCount ?? '?'} pagine`}${empty}. Controllala e approvala per pubblicarla.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Importazione non riuscita.');
     } finally {

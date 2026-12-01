@@ -22,7 +22,7 @@ Il sito risponde su http://localhost:3000. Servono le variabili d'ambiente in un
 
 ## Database
 
-Lo schema è in `supabase/schema.sql` e `supabase/auth.sql`: si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
+Lo schema è in `supabase/schema.sql`, `supabase/auth.sql` e `supabase/sources.sql` (documenti ufficiali): si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
 
 ## Primo amministratore
 
@@ -46,6 +46,10 @@ select id, version, saved_at, saved_by from content_history where key = 'article
 update content_documents d set data = h.data, version = d.version + 1, updated_at = now(), updated_by = 'ripristino'
 from content_history h where h.id = 123 and d.key = h.key;
 ```
+
+## Documenti ufficiali
+
+La pagina `/fonti` raccoglie i regolamenti originali in PDF (WT, FITA, ETU). Un admin crea il documento e importa il PDF dal computer o da un link ufficiale; il PDF diventa una bozza, con il testo di ogni pagina salvato in `source_pages`. Quando l'admin la approva diventa la versione in vigore e la precedente passa allo storico. L'importazione da link accetta solo https e gli host in `SOURCE_URL_HOSTS` (predefiniti: `worldtaekwondo.org`, `taekwondoitalia.it`) e scarica il file una sola volta, su richiesta dell'admin.
 
 ## Deploy
 
