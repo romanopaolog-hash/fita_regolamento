@@ -1,4 +1,4 @@
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../lib/auth-server';
 import { isAccountApproved } from '../../../lib/account-approval';
 import { readArticles } from '../../../lib/article-archive';
 import { ARTICLE_REPORT_MAX_LENGTH, type ArticleReport } from '../../../lib/article-report';
@@ -23,8 +23,8 @@ function sameOrigin(request: Request) {
 async function currentUser() {
   const { userId } = await auth();
   if (!userId) return null;
-  const clerk = await clerkClient();
-  return clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  return accounts.users.getUser(userId);
 }
 
 export async function POST(request: Request) {

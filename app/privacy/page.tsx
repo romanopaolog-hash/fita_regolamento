@@ -38,11 +38,11 @@ export default function PrivacyPage() {
         <p>Sito, database e file sono su server nell’Unione europea (Francoforte, Germania). I dati sono trattati per conto del titolare dai seguenti fornitori:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Render Services Inc.</strong>: hosting del sito, su server a Francoforte.</li>
-          <li><strong>Supabase Inc.</strong>: database e archivio file (contenuti, segnalazioni, iscrizioni alle notifiche), su server a Francoforte.</li>
-          <li><strong>Clerk Inc.</strong> (Stati Uniti): gestione degli account e dell’accesso. Clerk aderisce all’EU-U.S. Data Privacy Framework.</li>
+          <li><strong>Supabase Inc.</strong>: database e archivio file (account e password cifrate, contenuti, segnalazioni, iscrizioni alle notifiche), su server a Francoforte.</li>
+          
           <li><strong>Servizi push del browser</strong> (per esempio Google, Apple o Mozilla): ricevono le notifiche cifrate da recapitare al dispositivo.</li>
         </ul>
-        <p>Render, Supabase e Clerk sono società con sede negli Stati Uniti. Eventuali trasferimenti verso gli Stati Uniti avvengono sulla base della decisione di adeguatezza della Commissione europea per le organizzazioni aderenti al Data Privacy Framework o di clausole contrattuali standard (artt. 45 e 46 GDPR).</p>
+        <p>Render e Supabase sono società con sede negli Stati Uniti. Eventuali trasferimenti verso gli Stati Uniti avvengono sulla base della decisione di adeguatezza della Commissione europea per le organizzazioni aderenti al Data Privacy Framework o di clausole contrattuali standard (artt. 45 e 46 GDPR).</p>
         <p>Alcuni articoli includono video di YouTube (in modalità senza cookie) o di Instagram: quando li apri, il tuo browser si collega direttamente a quei servizi, che trattano i dati secondo le proprie informative.</p>
       </LegalSection>
 
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="6. Cookie e memoria del dispositivo">
-        <p>Il portale usa solo cookie tecnici necessari all’accesso, impostati dal fornitore di autenticazione, e la memoria locale del browser per preferenze come tema, dimensione del testo, preferiti e una copia dei contenuti per caricarli più in fretta. Non usa cookie di profilazione né strumenti di analisi.</p>
+        <p>Il portale usa solo cookie tecnici necessari all’accesso, impostati dal sistema di accesso, e la memoria locale del browser per preferenze come tema, dimensione del testo, preferiti e una copia dei contenuti per caricarli più in fretta. Non usa cookie di profilazione né strumenti di analisi.</p>
       </LegalSection>
 
       <LegalSection title="7. I tuoi diritti">

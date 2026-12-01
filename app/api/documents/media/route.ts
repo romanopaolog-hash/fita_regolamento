@@ -1,4 +1,4 @@
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../../lib/auth-server';
 import { isAccountApproved } from '../../../../lib/account-approval';
 import { removeFiles, signedFileUrl, uploadFile } from '../../../../lib/storage';
 
@@ -17,12 +17,12 @@ function sameOrigin(request: Request) {
 async function getApprovedUser() {
   const { userId } = await auth();
   if (!userId) return { response: Response.json({ error: 'Accesso richiesto.' }, { status: 401, headers: noStore }) };
-  const clerk = await clerkClient();
-  const user = await clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  const user = await accounts.users.getUser(userId);
   if (!isAccountApproved(user)) {
     return { response: Response.json({ error: 'Il tuo account è in attesa di approvazione.' }, { status: 403, headers: noStore }) };
   }
-  return { clerk, user };
+  return { accounts, user };
 }
 
 export async function POST(request: Request) {

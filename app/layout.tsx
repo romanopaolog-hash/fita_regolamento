@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
+import { PortalAuthProvider } from "../lib/portal-auth";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { themeBootstrap } from "../lib/portal-theme";
@@ -30,14 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body className="min-h-full flex flex-col">
-        <ClerkProvider appearance={{ variables: {
-          colorBackground: "var(--portal-card)",
-          colorForeground: "var(--foreground)",
-          colorInput: "var(--portal-input)",
-          colorInputForeground: "var(--foreground)",
-          colorMutedForeground: "var(--portal-muted)",
-          colorBorder: "var(--portal-border)",
-        } }}>{children}</ClerkProvider>
+        <PortalAuthProvider>{children}</PortalAuthProvider>
       </body>
     </html>
   );

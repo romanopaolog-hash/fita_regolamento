@@ -1,7 +1,7 @@
 import { after } from 'next/server';
 import { sendNewsPush } from '../../../lib/news-push';
 
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../lib/auth-server';
 import { isAccountApproved } from '../../../lib/account-approval';
 import { readContent, saveContent } from '../../../lib/storage';
 
@@ -54,8 +54,8 @@ export async function GET() {
       return Response.json({ error: 'Accesso richiesto.' }, { status: 401, headers: noStoreHeaders() });
     }
 
-    const clerk = await clerkClient();
-    const currentUser = await clerk.users.getUser(userId);
+    const accounts = await accountsClient();
+    const currentUser = await accounts.users.getUser(userId);
     if (!isAccountApproved(currentUser)) {
       return Response.json({ error: 'La richiesta di accesso è in attesa di approvazione.' }, { status: 403, headers: noStoreHeaders() });
     }
@@ -90,8 +90,8 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const clerk = await clerkClient();
-    const admin = await clerk.users.getUser(userId);
+    const accounts = await accountsClient();
+    const admin = await accounts.users.getUser(userId);
     if (admin.publicMetadata.role !== 'admin' || !isAccountApproved(admin)) {
       return Response.json({ error: 'Permessi admin richiesti.' }, { status: 403, headers: noStoreHeaders() });
     }

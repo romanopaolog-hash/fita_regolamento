@@ -19,11 +19,7 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-        sync: false
-      - key: CLERK_SECRET_KEY
-        sync: false
-      - key: FITA_ADMIN_EMAIL
+      - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
       - key: SITE_URL
         sync: false

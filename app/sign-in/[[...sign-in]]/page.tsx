@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from "react";
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from "../../../lib/portal-auth";
 import { authAppearance } from "../../registration-form";
 
 export default function SignInPage() {

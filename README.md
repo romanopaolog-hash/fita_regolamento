@@ -1,6 +1,6 @@
 # FITA Regolamento
 
-Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Il sito gira su Render (Francoforte); contenuti, segnalazioni, notifiche e file sono su Supabase (Francoforte). Gli account sono gestiti con Clerk, in attesa del passaggio a Supabase Auth.
+Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Il sito gira su Render (Francoforte); contenuti, segnalazioni, notifiche e file sono su Supabase (Francoforte). Gli account usano Supabase Auth: password cifrate da Supabase, profili e ruoli nella tabella profiles.
 
 ## Avvio locale
 
@@ -15,15 +15,24 @@ Il sito risponde su http://localhost:3000. Servono le variabili d'ambiente in un
 
 | Variabile | A cosa serve |
 | --- | --- |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database e archivio file. La chiave service_role è solo lato server |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Accesso e gestione degli account (Clerk) |
-| `FITA_ADMIN_EMAIL` | Email verificata che può promuoversi amministratore al primo accesso |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database e archivio file. La chiave service_role (secret) è solo lato server |
+| `SUPABASE_PUBLISHABLE_KEY` | Chiave pubblica di Supabase, usata dal server per le sessioni di accesso |
 | `SITE_URL` | Indirizzo pubblico del sito, usato nelle notifiche push |
 | `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL` | Titolare e contatto mostrati in `/privacy` e `/termini` (letti in fase di build) |
 
 ## Database
 
-Lo schema è in `supabase/schema.sql`: si esegue una volta nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
+Lo schema è in `supabase/schema.sql` e `supabase/auth.sql`: si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
+
+## Primo amministratore
+
+La registrazione non verifica l'email, quindi nessuno può nominarsi admin da solo. Dopo essersi registrati, nell'SQL Editor:
+
+```sql
+update profiles set role = 'admin', approval_status = 'approved' where email = 'indirizzo@esempio.it';
+```
+
+Per una password dimenticata, un admin genera una password temporanea da Profilo → Gestione utenti.
 
 ## Storico e ripristino dei contenuti
 

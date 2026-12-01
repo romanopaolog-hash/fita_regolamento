@@ -1,5 +1,5 @@
 import { createCipheriv, createECDH, createHash, createPrivateKey, generateKeyPairSync, hkdfSync, randomBytes, sign } from 'node:crypto';
-import { clerkClient } from '@clerk/nextjs/server';
+import { accountsClient } from './auth-server';
 import { isAccountApproved } from './account-approval';
 import { wantsPortalNotifications } from './account-preferences';
 import { supabaseAdmin } from './supabase-admin';
@@ -104,7 +104,7 @@ export async function sendNewsPush(notice: NewsNotice) {
   const keys = await pushKeys();
   if (!keys) return;
   const privateKey = createPrivateKey(keys.privateKey);
-  const clerk = await clerkClient();
+  const accounts = await accountsClient();
   const consent = new Map<string, Promise<boolean>>();
   const subject = process.env.SITE_URL || 'https://fita-regolamento.vercel.app';
   for (let from = 0; ; from += DEVICE_PAGE) {
@@ -117,7 +117,7 @@ export async function sendNewsPush(notice: NewsNotice) {
         const endpoint = validPushEndpoint(device.endpoint);
         if (!endpoint) return;
         if (!consent.has(device.user_id)) {
-          consent.set(device.user_id, clerk.users.getUser(device.user_id)
+          consent.set(device.user_id, accounts.users.getUser(device.user_id)
             .then(user => isAccountApproved(user) && wantsPortalNotifications(user))
             .catch(() => false));
         }

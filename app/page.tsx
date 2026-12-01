@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { SignIn, useClerk, useUser } from '@clerk/nextjs';
+import { SignIn, useClerk, useUser } from '../lib/portal-auth';
 import { getAccountApprovalStatus } from '../lib/account-approval';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
