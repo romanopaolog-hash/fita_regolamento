@@ -1,5 +1,6 @@
 export const ARTICLE_MEDIA_PREFIX = 'fita-regolamento/media/';
-export const ARTICLE_MEDIA_MAX_BYTES = 100 * 1024 * 1024;
+// Limite per file del piano gratuito di Supabase Storage.
+export const ARTICLE_MEDIA_MAX_BYTES = 50 * 1024 * 1024;
 
 export const ARTICLE_MEDIA_TYPES = {
   jpg: 'image/jpeg',
@@ -25,19 +26,31 @@ export async function uploadArticleMedia(file: File, videoOnly = false) {
       : 'Scegli una foto JPG, PNG, WebP, GIF o AVIF, oppure un video MP4, MOV o WebM.');
   }
   if (!file.size || file.size > ARTICLE_MEDIA_MAX_BYTES) {
-    throw new Error('Scegli un file non vuoto fino a 100 MB.');
+    throw new Error('Scegli un file non vuoto fino a 50 MB.');
   }
 
   const suffix = Object.entries(ARTICLE_MEDIA_TYPES).find(([, type]) => type === contentType)?.[0];
-  const { upload } = await import('@vercel/blob/client');
-  const blob = await upload(`${ARTICLE_MEDIA_PREFIX}${crypto.randomUUID()}.${suffix}`, file, {
-    access: 'private',
-    handleUploadUrl: '/api/articles/media',
-    contentType,
-    multipart: file.size > 8 * 1024 * 1024,
+  const pathname = `${ARTICLE_MEDIA_PREFIX}${crypto.randomUUID()}.${suffix}`;
+
+  // 1. Il server autorizza il caricamento e restituisce un URL firmato.
+  const ticket = await fetch('/api/articles/media', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pathname, contentType, size: file.size }),
   });
+  const result = await ticket.json().catch(() => null) as { uploadUrl?: string; error?: string } | null;
+  if (!ticket.ok || !result?.uploadUrl) throw new Error(result?.error || 'Impossibile autorizzare il caricamento.');
+
+  // 2. Il browser carica il file direttamente su Supabase Storage.
+  const upload = await fetch(result.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType, 'x-upsert': 'false' },
+    body: file,
+  });
+  if (!upload.ok) throw new Error('Caricamento del file non riuscito.');
+
   return {
-    url: `/api/articles/media?pathname=${encodeURIComponent(blob.pathname)}`,
+    url: `/api/articles/media?pathname=${encodeURIComponent(pathname)}`,
     type: contentType.startsWith('video/') ? 'video' as const : 'image' as const,
   };
 }

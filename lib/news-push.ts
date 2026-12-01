@@ -1,14 +1,14 @@
 import { createCipheriv, createECDH, createHash, createPrivateKey, generateKeyPairSync, hkdfSync, randomBytes, sign } from 'node:crypto';
-import { del, get, list, put } from '@vercel/blob';
-import { clerkClient } from '@clerk/nextjs/server';
+import { accountsClient } from './auth-server';
 import { isAccountApproved } from './account-approval';
-import { PUSH_DEVICE_PREFIX } from './account-data';
 import { wantsPortalNotifications } from './account-preferences';
+import { supabaseAdmin } from './supabase-admin';
 
-const keyPath = 'fita-regolamento/push/vapid.json';
+const VAPID_KEY = 'vapid';
+const DEVICE_PAGE = 100;
 type Keys = { publicKey: string; privateKey: string };
 type SubscriptionKeys = { p256dh: string; auth: string };
-type Device = { userId: string; endpoint: string; subscriptionKeys?: SubscriptionKeys };
+type DeviceRow = { endpoint: string; user_id: string; p256dh: string | null; auth: string | null };
 type NewsNotice = { id: string; category: string; title: string };
 
 export function parsePushSubscriptionKeys(value: unknown): SubscriptionKeys | null {
@@ -49,13 +49,14 @@ function encryptNotice(payload: Buffer, keys: SubscriptionKeys) {
   return new Uint8Array(Buffer.concat([header, sender, ciphertext, cipher.getAuthTag()]));
 }
 
-async function readJson<T>(path: string): Promise<T | null> {
-  const blob = await get(path, { access: 'private', useCache: false });
-  return blob ? await new Response(blob.stream).json() as T : null;
+async function readKeys(): Promise<Keys | null> {
+  const { data, error } = await supabaseAdmin().from('app_secrets').select('value').eq('key', VAPID_KEY).maybeSingle();
+  if (error) throw error;
+  return (data?.value as Keys | undefined) ?? null;
 }
 
 export async function pushKeys(create = false): Promise<Keys | null> {
-  const existing = await readJson<Keys>(keyPath);
+  const existing = await readKeys();
   if (existing || !create) return existing;
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const jwk = publicKey.export({ format: 'jwk' });
@@ -64,14 +65,12 @@ export async function pushKeys(create = false): Promise<Keys | null> {
     publicKey: Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url'),
     privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
   };
-  try {
-    await put(keyPath, JSON.stringify(keys), { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' });
-    return keys;
-  } catch (error) {
-    const created = await readJson<Keys>(keyPath);
-    if (created) return created;
-    throw error;
-  }
+  // insert senza sovrascrittura: se due richieste generano le chiavi insieme, vince la prima.
+  const { error } = await supabaseAdmin().from('app_secrets').insert({ key: VAPID_KEY, value: keys });
+  if (!error) return keys;
+  const created = await readKeys();
+  if (created) return created;
+  throw error;
 }
 
 export function validPushEndpoint(value: unknown) {
@@ -91,10 +90,10 @@ export function validPushEndpoint(value: unknown) {
 }
 
 export async function registerPushDevice(userId: string, endpoint: URL, subscriptionKeys: SubscriptionKeys) {
-  const path = PUSH_DEVICE_PREFIX + createHash('sha256').update(endpoint.href).digest('hex') + '.json';
-  await put(path, JSON.stringify({ userId, endpoint: endpoint.href, subscriptionKeys }), {
-    access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json',
+  const { error } = await supabaseAdmin().from('push_devices').upsert({
+    endpoint: endpoint.href, user_id: userId, p256dh: subscriptionKeys.p256dh, auth: subscriptionKeys.auth,
   });
+  if (error) throw error;
 }
 
 export async function sendNewsPush(notice: NewsNotice) {
@@ -105,31 +104,33 @@ export async function sendNewsPush(notice: NewsNotice) {
   const keys = await pushKeys();
   if (!keys) return;
   const privateKey = createPrivateKey(keys.privateKey);
-  const clerk = await clerkClient();
+  const accounts = await accountsClient();
   const consent = new Map<string, Promise<boolean>>();
-  let cursor: string | undefined;
-  do {
-    const page = await list({ prefix: PUSH_DEVICE_PREFIX, limit: 50, cursor });
-    for (let offset = 0; offset < page.blobs.length; offset += 10) {
-      await Promise.allSettled(page.blobs.slice(offset, offset + 10).map(async blob => {
-        const device = await readJson<Device>(blob.pathname);
-        if (!device) return;
+  const subject = process.env.SITE_URL || 'https://fita-regolamento.onrender.com';
+  for (let from = 0; ; from += DEVICE_PAGE) {
+    const { data, error } = await supabaseAdmin().from('push_devices')
+      .select('endpoint, user_id, p256dh, auth').order('endpoint').range(from, from + DEVICE_PAGE - 1);
+    if (error) throw error;
+    const devices = (data ?? []) as DeviceRow[];
+    for (let offset = 0; offset < devices.length; offset += 10) {
+      await Promise.allSettled(devices.slice(offset, offset + 10).map(async device => {
         const endpoint = validPushEndpoint(device.endpoint);
         if (!endpoint) return;
-        if (!consent.has(device.userId)) {
-          consent.set(device.userId, clerk.users.getUser(device.userId)
+        if (!consent.has(device.user_id)) {
+          consent.set(device.user_id, accounts.users.getUser(device.user_id)
             .then(user => isAccountApproved(user) && wantsPortalNotifications(user))
             .catch(() => false));
         }
-        if (!(await consent.get(device.userId))) return;
+        if (!(await consent.get(device.user_id))) return;
+        const subscriptionKeys = device.p256dh && device.auth ? { p256dh: device.p256dh, auth: device.auth } : null;
         const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
         const jwt = encode({ typ: 'JWT', alg: 'ES256' }) + '.' + encode({
           aud: endpoint.origin,
           exp: Math.floor(Date.now() / 1000) + 3600,
-          sub: 'https://fita-regolamento.vercel.app',
+          sub: subject,
         });
         const signature = sign('sha256', Buffer.from(jwt), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url');
-        const body = device.subscriptionKeys ? encryptNotice(payload, device.subscriptionKeys) : undefined;
+        const body = subscriptionKeys ? encryptNotice(payload, subscriptionKeys) : undefined;
         const response = await fetch(endpoint, {
           method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
           body,
@@ -139,14 +140,13 @@ export async function sendNewsPush(notice: NewsNotice) {
           },
         });
         if (response.status === 404 || response.status === 410) {
-          // Keep the record if it was replaced since we read it.
-          const current = await readJson<Device>(blob.pathname);
-          if (current?.userId === device.userId && current?.endpoint === device.endpoint) await del(blob.url);
+          // Iscrizione scaduta: la rimuove solo se appartiene ancora allo stesso utente.
+          await supabaseAdmin().from('push_devices').delete().eq('endpoint', device.endpoint).eq('user_id', device.user_id);
         } else if (!response.ok) {
           console.warn('[news-push] Push service rejected delivery', response.status);
         }
       }));
     }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+    if (devices.length < DEVICE_PAGE) break;
+  }
 }

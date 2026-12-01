@@ -1,12 +1,12 @@
-import { del, get, list, put } from '@vercel/blob';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../lib/auth-server';
 import { isAccountApproved } from '../../../lib/account-approval';
 import { readArticles } from '../../../lib/article-archive';
-import { ARTICLE_REPORT_PREFIX } from '../../../lib/account-data';
 import { ARTICLE_REPORT_MAX_LENGTH, type ArticleReport } from '../../../lib/article-report';
 import { isDemoArticle } from '../../../lib/demo-articles';
+import { supabaseAdmin } from '../../../lib/supabase-admin';
 
 const noStore = { 'Cache-Control': 'no-store' };
+const PAGE_SIZE = 20;
 const reportIdPattern = /^\d{13}-[a-f0-9-]{36}$/;
 
 function fail(error: string, status: number) {
@@ -23,8 +23,8 @@ function sameOrigin(request: Request) {
 async function currentUser() {
   const { userId } = await auth();
   if (!userId) return null;
-  const clerk = await clerkClient();
-  return clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  return accounts.users.getUser(userId);
 }
 
 export async function POST(request: Request) {
@@ -67,9 +67,18 @@ export async function POST(request: Request) {
       createdAt,
     };
 
-    await put(ARTICLE_REPORT_PREFIX + report.id + '.json', JSON.stringify(report), {
-      access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: false,
+    const { error } = await supabaseAdmin().from('article_reports').insert({
+      id: report.id,
+      article_id: report.articleId,
+      article_title: report.articleTitle,
+      section_title: report.sectionTitle,
+      author_user_id: report.authorUserId,
+      author_name: report.authorName,
+      kind: report.kind,
+      message: report.message,
+      created_at: new Date(report.createdAt).toISOString(),
     });
+    if (error) throw error;
     return Response.json({ id: report.id }, { status: 201, headers: noStore });
   } catch (error) {
     if (error instanceof SyntaxError) return fail('Richiesta non valida.', 400);
@@ -83,15 +92,27 @@ export async function GET(request: Request) {
     if (!user) return fail('Accesso richiesto.', 401);
     if (user.banned || user.publicMetadata.role !== 'admin') return fail('Permessi admin richiesti.', 403);
 
-    const cursor = new URL(request.url).searchParams.get('cursor') ?? undefined;
-    const page = await list({ prefix: ARTICLE_REPORT_PREFIX, cursor, limit: 20 });
-    const reports = await Promise.all(page.blobs.map(async item => {
-      const blob = await get(item.pathname, { access: 'private', useCache: false });
-      return blob?.statusCode === 200 ? await new Response(blob.stream).json() as ArticleReport : null;
+    // Gli id iniziano con (9999999999999 - timestamp): in ordine crescente sono dal più recente.
+    const cursor = new URL(request.url).searchParams.get('cursor');
+    let query = supabaseAdmin().from('article_reports').select('*').order('id', { ascending: true }).limit(PAGE_SIZE + 1);
+    if (cursor && reportIdPattern.test(cursor)) query = query.gt('id', cursor);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = data ?? [];
+    const reports: ArticleReport[] = rows.slice(0, PAGE_SIZE).map(row => ({
+      id: row.id,
+      articleId: row.article_id,
+      articleTitle: row.article_title,
+      sectionTitle: row.section_title,
+      authorName: row.author_name,
+      authorUserId: row.author_user_id,
+      kind: row.kind,
+      message: row.message,
+      createdAt: Date.parse(row.created_at),
     }));
     return Response.json({
-      reports: reports.filter(item => item !== null).sort((a, b) => b.createdAt - a.createdAt),
-      nextCursor: page.hasMore ? page.cursor : null,
+      reports,
+      nextCursor: rows.length > PAGE_SIZE ? reports.at(-1)?.id ?? null : null,
     }, { headers: noStore });
   } catch {
     return fail('Non è stato possibile caricare le segnalazioni.', 503);
@@ -107,8 +128,8 @@ export async function DELETE(request: Request) {
 
     const id = new URL(request.url).searchParams.get('id');
     if (!id || !reportIdPattern.test(id)) return fail('Segnalazione non valida.', 400);
-    const blob = await get(ARTICLE_REPORT_PREFIX + id + '.json', { access: 'private', useCache: false });
-    if (blob?.statusCode === 200) await del(blob.blob.url);
+    const { error } = await supabaseAdmin().from('article_reports').delete().eq('id', id);
+    if (error) throw error;
     return Response.json({ ok: true }, { headers: noStore });
   } catch {
     return fail('Non è stato possibile cancellare la segnalazione.', 503);

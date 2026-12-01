@@ -1,4 +1,4 @@
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../lib/auth-server';
 import { isAccountApproved } from '../../../lib/account-approval';
 import { wantsPortalNotifications } from '../../../lib/account-preferences';
 import { parsePushSubscriptionKeys, pushKeys, registerPushDevice, validPushEndpoint } from '../../../lib/news-push';
@@ -8,8 +8,8 @@ const headers = { 'Cache-Control': 'no-store' };
 async function pushUser() {
   const { userId } = await auth();
   if (!userId) return null;
-  const clerk = await clerkClient();
-  const user = await clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  const user = await accounts.users.getUser(userId);
   return isAccountApproved(user) && wantsPortalNotifications(user) ? user : null;
 }
 

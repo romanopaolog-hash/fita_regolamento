@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { SignIn, useClerk, useUser } from '@clerk/nextjs';
+import { SignIn, useAuthActions, useUser } from '../lib/portal-auth';
 import { getAccountApprovalStatus } from '../lib/account-approval';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -668,20 +668,20 @@ export default function FitaTaekwondoApp() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const { isLoaded: clerkLoaded, user: clerkUser } = useUser();
-  const { signOut } = useClerk();
+  const { isLoaded: accountLoaded, user: accountUser } = useUser();
+  const { signOut } = useAuthActions();
   const [approvalCheck, setApprovalCheck] = useState<{ userId: string; status: 'checking' | 'pending' | 'rejected' | 'error' } | null>(null);
-  const currentAccountId = clerkUser?.id;
+  const currentAccountId = accountUser?.id;
   const favorites = accountFavorites && accountFavorites.userId === currentAccountId ? accountFavorites.items : [];
   const currentApprovalCheck = approvalCheck?.userId === currentAccountId ? approvalCheck : null;
   const isCheckingApproval = currentApprovalCheck?.status === 'checking';
 
   const verifyApproval = async () => {
-    if (!clerkUser || isCheckingApproval) return;
-    const userId = clerkUser.id;
+    if (!accountUser || isCheckingApproval) return;
+    const userId = accountUser.id;
     setApprovalCheck({ userId, status: 'checking' });
     try {
-      const updated = await clerkUser.reload();
+      const updated = await accountUser.reload();
       const status = getAccountApprovalStatus(updated);
       if (status === 'approved') {
         window.location.reload();
@@ -717,7 +717,7 @@ export default function FitaTaekwondoApp() {
   };
 
   useEffect(() => {
-    if (!clerkLoaded || !clerkUser || getAccountApprovalStatus(clerkUser) !== 'approved') return;
+    if (!accountLoaded || !accountUser || getAccountApprovalStatus(accountUser) !== 'approved') return;
     let active = true;
     let deviceSections = DEFAULT_SECTIONS;
     const savedSecs = localStorage.getItem('tkd_sections');
@@ -730,7 +730,7 @@ export default function FitaTaekwondoApp() {
     deviceSections = removeDemoContent(withLegacyArticleDates(deviceSections));
     setSections(deviceSections);
 
-    // Remove the old per-device secret; admin access is checked by Clerk on the server.
+    // Remove the old per-device secret; admin access is checked on the server.
     localStorage.removeItem('tkd_article_sync_key');
 
     localStorage.removeItem('tkd_news');
@@ -756,7 +756,7 @@ export default function FitaTaekwondoApp() {
         setIsNewsLoaded(true);
         showToast('Archivio news condiviso non raggiungibile. Riprova tra poco.');
       });
-    // Remove the legacy browser-only accounts and plaintext passwords during the Clerk migration.
+    // Remove the legacy browser-only accounts and plaintext passwords stored in the browser.
     localStorage.removeItem('tkd_users_list');
     localStorage.removeItem('tkd_remember_me');
     localStorage.removeItem('tkd_current_user');
@@ -804,7 +804,7 @@ export default function FitaTaekwondoApp() {
       });
 
     return () => { active = false; };
-  }, [clerkLoaded, clerkUser?.id, clerkUser?.publicMetadata.role, clerkUser?.publicMetadata.approvalStatus]);
+  }, [accountLoaded, accountUser?.id, accountUser?.publicMetadata.role, accountUser?.publicMetadata.approvalStatus]);
 
   useEffect(() => {
     if (!isSectionsLoaded) return;
@@ -928,48 +928,48 @@ export default function FitaTaekwondoApp() {
   }, [isAccountAdmin]);
 
   useEffect(() => {
-    if (!clerkLoaded) return;
-    if (!clerkUser) {
+    if (!accountLoaded) return;
+    if (!accountUser) {
       setUser(null);
       setAuthModalOpen(false);
       return;
     }
 
-    const email = clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses[0]?.emailAddress || '';
-    const region = getAccountRegion(clerkUser.unsafeMetadata?.region);
+    const email = accountUser.primaryEmailAddress?.emailAddress || accountUser.emailAddresses[0]?.emailAddress || '';
+    const region = getAccountRegion(accountUser.unsafeMetadata?.region);
     setUser({
-      id: clerkUser.id,
-      firstName: clerkUser.firstName || '',
-      lastName: clerkUser.lastName || '',
+      id: accountUser.id,
+      firstName: accountUser.firstName || '',
+      lastName: accountUser.lastName || '',
       email,
-      role: clerkUser.publicMetadata.role === 'admin' ? 'admin' : 'user',
+      role: accountUser.publicMetadata.role === 'admin' ? 'admin' : 'user',
       region,
     });
     setAuthModalOpen(false);
-  }, [clerkLoaded, clerkUser]);
+  }, [accountLoaded, accountUser]);
 
   useEffect(() => {
-    if (!clerkLoaded || !clerkUser || clerkUser.publicMetadata.role === 'admin') return;
+    if (!accountLoaded || !accountUser || accountUser.publicMetadata.role === 'admin') return;
 
     let active = true;
     fetch('/api/admin/bootstrap', { method: 'POST', credentials: 'same-origin' })
       .then(async response => {
         if (response.ok && active) {
-          await clerkUser.reload();
+          await accountUser.reload();
         }
       })
       .catch(() => {});
 
     return () => { active = false; };
-  }, [clerkLoaded, clerkUser]);
+  }, [accountLoaded, accountUser]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const canReadNotifications = Boolean(clerkUser && getAccountApprovalStatus(clerkUser) === 'approved' && wantsPortalNotifications(clerkUser));
-  const noticeStorageKey = clerkUser ? `tkd_notice_seen_${clerkUser.id}` : '';
+  const canReadNotifications = Boolean(accountUser && getAccountApprovalStatus(accountUser) === 'approved' && wantsPortalNotifications(accountUser));
+  const noticeStorageKey = accountUser ? `tkd_notice_seen_${accountUser.id}` : '';
 
   useEffect(() => {
     setNotificationSeenAt(0);
@@ -2050,11 +2050,11 @@ export default function FitaTaekwondoApp() {
     .filter(n => selectedNewsCategory === 'Tutti' || n.category === selectedNewsCategory)
     .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
 
-  if (!clerkLoaded) {
+  if (!accountLoaded) {
     return <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] text-sm font-semibold text-slate-600">Caricamento accesso…</main>;
   }
 
-  if (!clerkUser) {
+  if (!accountUser) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] p-4">
         <section className="w-full min-w-0 max-w-md rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-6">
@@ -2072,8 +2072,8 @@ export default function FitaTaekwondoApp() {
     );
   }
 
-  if (getAccountApprovalStatus(clerkUser) !== 'approved') {
-    const isRejected = getAccountApprovalStatus(clerkUser) === 'rejected' || currentApprovalCheck?.status === 'rejected';
+  if (getAccountApprovalStatus(accountUser) !== 'approved') {
+    const isRejected = getAccountApprovalStatus(accountUser) === 'rejected' || currentApprovalCheck?.status === 'rejected';
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] p-4">
         <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl">
@@ -2084,7 +2084,7 @@ export default function FitaTaekwondoApp() {
               ? 'Un amministratore non ha approvato questa richiesta. Se pensi si tratti di un errore, contatta un amministratore.'
               : 'La registrazione è completata. Un amministratore deve approvare il tuo account prima che tu possa consultare il sito.'}
           </p>
-          <p className="mt-3 text-xs text-slate-500">{clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses[0]?.emailAddress}</p>
+          <p className="mt-3 text-xs text-slate-500">{accountUser.primaryEmailAddress?.emailAddress || accountUser.emailAddresses[0]?.emailAddress}</p>
           <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
             {!isRejected && (
               <motion.button
@@ -3179,7 +3179,7 @@ export default function FitaTaekwondoApp() {
                           <input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" disabled={isUploadingArticleMedia} onChange={handleArticleDocument} className="sr-only" />
                         </label>
                       </div>
-                      <p className="text-[11px] text-slate-500">Fino a 100 MB per foto e video, 4 MB per i documenti. Sul telefono, consenti l’accesso alle foto se richiesto dal dispositivo.</p>
+                      <p className="text-[11px] text-slate-500">Fino a 50 MB per foto e video, 4 MB per i documenti. Sul telefono, consenti l’accesso alle foto se richiesto dal dispositivo.</p>
                       {isUploadingArticleMedia && <p role="status" className="text-xs font-semibold text-blue-700">Caricamento file…</p>}
                     </div>
                   ) : (
@@ -3265,6 +3265,10 @@ export default function FitaTaekwondoApp() {
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
           <p className="text-white font-bold">Federazione Italiana Taekwondo © 2026</p>
           <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
+          <p className="text-[11px]">
+            <a href="/privacy" className="text-slate-300 underline hover:text-white">Informativa privacy</a>{' · '}
+            <a href="/termini" className="text-slate-300 underline hover:text-white">Termini d’uso</a>
+          </p>
         </div>
       </footer>
 
@@ -3532,7 +3536,7 @@ export default function FitaTaekwondoApp() {
                       <input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" onChange={handleShowcaseFile} className="sr-only" />
                     </label>
                     {showcaseUrl.startsWith('/api/articles/media?') && <p className="flex items-center gap-1.5 break-all text-xs font-semibold text-violet-800"><CheckCircle className="h-4 w-4 shrink-0" /> {showcaseFileName || 'Video caricato'}</p>}
-                    <p className="text-xs text-slate-600">Se il telefono propone Google Foto, usa «Sfoglia file» e cerca il video nella memoria interna. I filmati della fotocamera si trovano di solito in DCIM/Camera. Video fino a 100 MB.</p>
+                    <p className="text-xs text-slate-600">Se il telefono propone Google Foto, usa «Sfoglia file» e cerca il video nella memoria interna. I filmati della fotocamera si trovano di solito in DCIM/Camera. Video fino a 50 MB.</p>
                   </div>
                 )}
               </fieldset>

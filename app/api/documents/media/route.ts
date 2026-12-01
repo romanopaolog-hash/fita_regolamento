@@ -1,6 +1,6 @@
-import { del, get, put } from '@vercel/blob';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../../lib/auth-server';
 import { isAccountApproved } from '../../../../lib/account-approval';
+import { removeFiles, signedFileUrl, uploadFile } from '../../../../lib/storage';
 
 const DOCUMENT_PREFIX = 'fita-regolamento/documents/';
 const MAX_DOCUMENT_SIZE = 4 * 1024 * 1024;
@@ -17,12 +17,12 @@ function sameOrigin(request: Request) {
 async function getApprovedUser() {
   const { userId } = await auth();
   if (!userId) return { response: Response.json({ error: 'Accesso richiesto.' }, { status: 401, headers: noStore }) };
-  const clerk = await clerkClient();
-  const user = await clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  const user = await accounts.users.getUser(userId);
   if (!isAccountApproved(user)) {
     return { response: Response.json({ error: 'Il tuo account è in attesa di approvazione.' }, { status: 403, headers: noStore }) };
   }
-  return { clerk, user };
+  return { accounts, user };
 }
 
 export async function POST(request: Request) {
@@ -50,13 +50,9 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Formato non supportato. Carica un PDF, PowerPoint, Word, Excel o TXT.' }, { status: 400, headers: noStore });
     }
     const safeExtension = extension.replace(/[^a-z0-9]/g, '');
-    const blob = await put(`${DOCUMENT_PREFIX}${crypto.randomUUID()}.${safeExtension}`, file, {
-      access: 'private',
-      addRandomSuffix: true,
-      contentType: file.type || 'application/octet-stream',
-      cacheControlMaxAge: 60,
-    });
-    const url = `/api/documents/media?pathname=${encodeURIComponent(blob.pathname)}&filename=${encodeURIComponent(file.name)}`;
+    const pathname = `${DOCUMENT_PREFIX}${crypto.randomUUID()}.${safeExtension}`;
+    await uploadFile(pathname, file, file.type || 'application/octet-stream');
+    const url = `/api/documents/media?pathname=${encodeURIComponent(pathname)}&filename=${encodeURIComponent(file.name)}`;
     return Response.json({ url, fileName: file.name, format: extension.toUpperCase() }, { headers: noStore });
   } catch (error) {
     console.error('[documents] upload failed', error);
@@ -74,17 +70,11 @@ export async function GET(request: Request) {
     if (!pathname || !pathname.startsWith(DOCUMENT_PREFIX) || pathname.includes('..') || pathname.includes('\\')) {
       return new Response('Documento non valido.', { status: 400, headers: noStore });
     }
-    const result = await get(pathname, { access: 'private', useCache: false });
-    if (!result || result.statusCode !== 200) return new Response('Documento non trovato.', { status: 404, headers: noStore });
-    const safeName = filename.replace(/[\r\n"]/g, '_');
-    return new Response(result.stream, {
-      headers: {
-        'Content-Type': result.blob.contentType || 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="documento"; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
+    // Rimanda a un URL firmato di 5 minuti: il file viene scaricato da Supabase, non dal server.
+    const safeName = filename.replace(/[\r\n"/\\]/g, '_').slice(0, 200);
+    const signed = await signedFileUrl(pathname, safeName, 300);
+    if (!signed) return new Response('Documento non trovato.', { status: 404, headers: noStore });
+    return Response.redirect(signed, 302);
   } catch (error) {
     console.error('[documents] download failed', error);
     return new Response('Impossibile scaricare il documento.', { status: 503, headers: noStore });
@@ -107,7 +97,7 @@ export async function DELETE(request: Request) {
     if (typeof pathname !== 'string' || !pathname.startsWith(DOCUMENT_PREFIX) || pathname.includes('..') || pathname.includes('\\')) {
       return Response.json({ error: 'Documento non valido.' }, { status: 400, headers: noStore });
     }
-    await del(pathname);
+    await removeFiles([pathname]);
     return Response.json({ ok: true }, { headers: noStore });
   } catch (error) {
     console.error('[documents] delete failed', error);

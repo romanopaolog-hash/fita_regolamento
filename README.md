@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FITA Regolamento
 
-## Getting Started
+Portale per consultare regolamenti, materiali e news di Taekwondo. Next.js 16 (App Router), React 19, TypeScript e Tailwind 4. Il sito gira su Render (Francoforte); contenuti, segnalazioni, notifiche e file sono su Supabase (Francoforte). Gli account usano Supabase Auth: password cifrate da Supabase, profili e ruoli nella tabella profiles.
 
-First, run the development server:
+## Avvio locale
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Il sito risponde su http://localhost:3000. Servono le variabili d'ambiente in un file `.env.local`, mai da salvare nel repository.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variabili d'ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variabile | A cosa serve |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database e archivio file. La chiave service_role (secret) è solo lato server |
+| `SUPABASE_PUBLISHABLE_KEY` | Chiave pubblica di Supabase, usata dal server per le sessioni di accesso |
+| `SITE_URL` | Indirizzo pubblico del sito, usato nelle notifiche push |
+| `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL` | Titolare e contatto mostrati in `/privacy` e `/termini` (letti in fase di build) |
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+Lo schema è in `supabase/schema.sql` e `supabase/auth.sql`: si eseguono una volta, in quest'ordine, nell'SQL Editor di Supabase. Tutte le tabelle hanno RLS attivo senza policy, quindi solo le API del server, con la chiave service_role, possono leggere e scrivere.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Primo amministratore
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+La registrazione non verifica l'email, quindi nessuno può nominarsi admin da solo. Dopo essersi registrati, nell'SQL Editor:
 
-## Deploy on Vercel
+```sql
+update profiles set role = 'admin', approval_status = 'approved' where email = 'indirizzo@esempio.it';
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Per una password dimenticata, un admin genera una password temporanea da Profilo → Gestione utenti.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Storico e ripristino dei contenuti
+
+Ogni salvataggio di articoli o news conserva la versione precedente nella tabella `content_history` per 90 giorni. Per ripristinare una versione, nell'SQL Editor:
+
+```sql
+-- versioni disponibili
+select id, version, saved_at, saved_by from content_history where key = 'articles' order by saved_at desc;
+
+-- ripristino (sostituire 123 con l'id scelto)
+update content_documents d set data = h.data, version = d.version + 1, updated_at = now(), updated_by = 'ripristino'
+from content_history h where h.id = 123 and d.key = h.key;
+```
+
+## Deploy
+
+`render.yaml` descrive il servizio Render (piano gratuito, Francoforte, controllo di stato su `/api/health`). Il piano gratuito spegne il sito dopo 15 minuti senza visite: un servizio esterno che chiama `/api/health` ogni 10 minuti lo tiene attivo e mantiene attivo anche il progetto Supabase.
+
+## Testi legali
+
+L'informativa (`app/privacy/page.tsx`) e i termini (`app/termini/page.tsx`) condividono la versione in `lib/legal.ts`. Quando li modifichi, aggiorna `LEGAL_VERSION`: in registrazione l'utente accetta quella versione, salvata nei metadati dell'account.
+
+## Controlli
+
+Su ogni pull request GitHub Actions verifica che `package-lock.json` sia allineato, che il codice compili (`tsc`) e che le dipendenze non abbiano vulnerabilità gravi.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { UserProfile, useClerk, useUser } from '@clerk/nextjs';
+import { UserProfile, useAuthActions, useUser } from '../../lib/portal-auth';
 
 import { ArrowLeft, ShieldCheck, UserRound } from 'lucide-react';
 import { formatPersonName } from '../../lib/format-person-name';
@@ -25,7 +25,7 @@ type ManagedUser = {
 
 export default function ProfileCenter() {
   const { isLoaded, user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuthActions();
   const [region, setRegion] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [userSort, setUserSort] = useState<UserSort>('name');
@@ -85,6 +85,27 @@ export default function ProfileCenter() {
       setUsersMessage(`Ruolo aggiornato per ${managedUser.email}.`);
     } catch (error) {
       setUsersError(error instanceof Error ? error.message : 'Impossibile aggiornare il ruolo.');
+    } finally {
+      setUserActionId('');
+    }
+  };
+
+  const resetPassword = async (managedUser: ManagedUser) => {
+    if (userActionId || !window.confirm(`Generare una password temporanea per ${managedUser.email}? Quella attuale smetterà di funzionare.`)) return;
+    setUserActionId(managedUser.id);
+    setUsersError('');
+    setUsersMessage('');
+    try {
+      const response = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: managedUser.id, resetPassword: true }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossibile reimpostare la password.');
+      setUsersMessage(`Password temporanea per ${managedUser.email}: ${result.temporaryPassword} — comunicala all’utente, che dovrà cambiarla dal profilo.`);
+    } catch (error) {
+      setUsersError(error instanceof Error ? error.message : 'Impossibile reimpostare la password.');
     } finally {
       setUserActionId('');
     }
@@ -245,6 +266,9 @@ export default function ProfileCenter() {
                         <button type="button" onClick={() => void updateUserRole(managedUser)} disabled={Boolean(userActionId) || isCurrentUser} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                           {isBusy ? 'Salvataggio…' : managedUser.role === 'admin' ? 'Rimuovi admin' : 'Rendi admin'}
                         </button>
+                        <button type="button" onClick={() => void resetPassword(managedUser)} disabled={Boolean(userActionId) || isCurrentUser} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+                          Password temporanea
+                        </button>
                         <button type="button" onClick={() => void deleteUser(managedUser)} disabled={Boolean(userActionId) || isCurrentUser} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">
                           {isBusy ? 'Attendi…' : 'Elimina'}
                         </button>
@@ -267,7 +291,7 @@ export default function ProfileCenter() {
 
         <section aria-labelledby="account-security-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <h2 id="account-security-title" className="mb-4 text-lg font-bold text-[#0B1B3D]">Email, password e account</h2>
-          <p className="mb-4 text-sm text-slate-600">Gestisci l’indirizzo email, verifica le modifiche e aggiorna la password. Clerk ti guiderà nei passaggi di conferma.</p>
+          <p className="mb-4 text-sm text-slate-600">Cambia la password o elimina il tuo account.</p>
           <UserProfile appearance={{ elements: {
             rootBox: 'w-full min-w-0 max-w-full',
             cardBox: 'w-full min-w-0 max-w-full',
@@ -280,6 +304,10 @@ export default function ProfileCenter() {
           } }} />
         </section>
 
+        <p className="text-center text-xs text-slate-600">
+          <Link href="/privacy" className="underline">Informativa privacy</Link>{' · '}
+          <Link href="/termini" className="underline">Termini d’uso</Link>
+        </p>
       </div>
     </main>
   );

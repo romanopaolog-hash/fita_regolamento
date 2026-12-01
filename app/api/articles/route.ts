@@ -1,10 +1,10 @@
-import { BlobPreconditionFailedError, head, put } from '@vercel/blob';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../lib/auth-server';
+import { saveContent } from '../../../lib/storage';
 import { isAccountApproved } from '../../../lib/account-approval';
 
 import { hasSectionTab, SECTION_TAB_TYPES, type SectionTab } from '../../../lib/section-tabs';
 import { isDemoArticle } from '../../../lib/demo-articles';
-import { ARTICLES_PATH, readArticles, type ArticleSection } from '../../../lib/article-archive';
+import { readArticles, type ArticleSection } from '../../../lib/article-archive';
 
 function removeDemoArticles(sections: ArticleSection[]): ArticleSection[] {
   return sections.map(section => ({
@@ -59,8 +59,8 @@ export async function GET() {
       return Response.json({ error: 'Accesso richiesto.' }, { status: 401, headers: noStoreHeaders() });
     }
 
-    const clerk = await clerkClient();
-    const currentUser = await clerk.users.getUser(userId);
+    const accounts = await accountsClient();
+    const currentUser = await accounts.users.getUser(userId);
     if (!isAccountApproved(currentUser)) {
       return Response.json({ error: 'La richiesta di accesso è in attesa di approvazione.' }, { status: 403, headers: noStoreHeaders() });
     }
@@ -111,8 +111,8 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const clerk = await clerkClient();
-    const admin = await clerk.users.getUser(userId);
+    const accounts = await accountsClient();
+    const admin = await accounts.users.getUser(userId);
     if (admin.publicMetadata.role !== 'admin' || !isAccountApproved(admin)) {
       return Response.json({ error: 'Permessi admin richiesti.' }, { status: 403, headers: noStoreHeaders() });
     }
@@ -133,41 +133,19 @@ export async function PUT(request: Request) {
       return Response.json({ error: 'Formato degli articoli non valido.' }, { status: 400, headers: noStoreHeaders() });
     }
 
-    stage = 'lettura archivio Blob';
-    const current = await readArticles();
-    if ((payload.etag ?? null) !== current.etag) {
-      return Response.json(current, { status: 409, headers: noStoreHeaders() });
-    }
-
-    stage = 'lettura metadati Blob';
-    const metadata = current.url ? await head(current.url) : null;
-    if ((metadata?.etag ?? null) !== current.etag) {
+    stage = 'scrittura archivio';
+    const etag = await saveContent(
+      'articles',
+      { sections: removeDemoArticles(payload.sections), updatedAt: new Date().toISOString() },
+      payload.etag ?? null,
+      userId,
+    );
+    if (!etag) {
+      // Qualcun altro ha salvato nel frattempo: restituisce la versione corrente.
       const latest = await readArticles();
       return Response.json(latest, { status: 409, headers: noStoreHeaders() });
     }
-
-    stage = 'scrittura archivio Blob';
-    try {
-      const saved = await put(
-        ARTICLES_PATH,
-        JSON.stringify({ sections: removeDemoArticles(payload.sections), updatedAt: new Date().toISOString() }),
-        {
-          access: 'private',
-          allowOverwrite: true,
-          contentType: 'application/json',
-          cacheControlMaxAge: 60,
-          ...(metadata?.etag ? { ifMatch: metadata.etag } : {}),
-        },
-      );
-      return Response.json({ etag: saved.etag }, { headers: noStoreHeaders() });
-    } catch (error) {
-      if (error instanceof BlobPreconditionFailedError) {
-        const latest = await readArticles();
-        return Response.json(latest, { status: 409, headers: noStoreHeaders() });
-      }
-      console.error('[articles] Blob write exception', error);
-      throw error;
-    }
+    return Response.json({ etag }, { headers: noStoreHeaders() });
   } catch (error) {
     console.error(`[articles] save failed during ${stage}`, error);
     return Response.json(

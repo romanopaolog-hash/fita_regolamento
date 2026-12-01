@@ -1,0 +1,29 @@
+# Configurazione Render (Blueprint): sito Next.js sul piano gratuito a Francoforte.
+# I valori segreti (sync: false) si inseriscono a mano nel pannello Render alla prima creazione.
+services:
+  - type: web
+    name: fita-regolamento
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: PRIVACY_CONTROLLER_NAME
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false

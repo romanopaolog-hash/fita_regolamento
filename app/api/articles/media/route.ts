@@ -1,11 +1,12 @@
-import { get, put } from '@vercel/blob';
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { ARTICLE_MEDIA_MAX_BYTES, ARTICLE_MEDIA_PREFIX, ARTICLE_MEDIA_TYPES } from '../../../../lib/article-media';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth, accountsClient } from '../../../../lib/auth-server';
 import { isAccountApproved } from '../../../../lib/account-approval';
+import { createUploadUrl, signedFileUrl, uploadFile } from '../../../../lib/storage';
 
 const MAX_MEDIA_SIZE = 4 * 1024 * 1024;
 const noStore = { 'Cache-Control': 'no-store, max-age=0' };
+const allowedTypes: readonly string[] = Object.values(ARTICLE_MEDIA_TYPES);
+const pathnamePattern = new RegExp(`^${ARTICLE_MEDIA_PREFIX}[a-f0-9-]{36}\\.[a-z0-9]+$`);
 
 function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
@@ -23,12 +24,12 @@ async function getApprovedUser() {
   const { userId } = await auth();
   if (!userId) return { response: Response.json({ error: 'Accesso richiesto.' }, { status: 401, headers: noStore }) };
 
-  const clerk = await clerkClient();
-  const user = await clerk.users.getUser(userId);
+  const accounts = await accountsClient();
+  const user = await accounts.users.getUser(userId);
   if (!isAccountApproved(user)) {
     return { response: Response.json({ error: 'Il tuo account è in attesa di approvazione.' }, { status: 403, headers: noStore }) };
   }
-  return { clerk, user };
+  return { accounts, user };
 }
 
 export async function POST(request: Request) {
@@ -43,28 +44,16 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Permessi admin richiesti.' }, { status: 403, headers: noStore });
     }
 
+    // File grandi: il browser chiede un URL firmato e carica direttamente su Supabase.
     if (request.headers.get('content-type')?.startsWith('application/json')) {
-      const body = await request.json() as HandleUploadBody;
-      if (body.type !== 'blob.generate-client-token') {
-        return Response.json({ error: 'Richiesta non valida.' }, { status: 400, headers: noStore });
+      const body = await request.json() as { pathname?: unknown; contentType?: unknown; size?: unknown };
+      if (typeof body.pathname !== 'string' || !pathnamePattern.test(body.pathname)
+        || typeof body.contentType !== 'string' || !allowedTypes.includes(body.contentType)
+        || typeof body.size !== 'number' || body.size <= 0 || body.size > ARTICLE_MEDIA_MAX_BYTES) {
+        return Response.json({ error: 'File non valido.' }, { status: 400, headers: noStore });
       }
-      const response = await handleUpload({
-        body,
-        request,
-        onBeforeGenerateToken: async pathname => {
-          const filename = pathname.slice(ARTICLE_MEDIA_PREFIX.length);
-          if (!pathname.startsWith(ARTICLE_MEDIA_PREFIX) || !/^[a-f0-9-]{36}\.[a-z0-9]+$/.test(filename)) {
-            throw new Error('Percorso del file non valido.');
-          }
-          return {
-            allowedContentTypes: Object.values(ARTICLE_MEDIA_TYPES),
-            maximumSizeInBytes: ARTICLE_MEDIA_MAX_BYTES,
-            addRandomSuffix: true,
-            cacheControlMaxAge: 60,
-          };
-        },
-      });
-      return Response.json(response, { headers: noStore });
+      const uploadUrl = await createUploadUrl(body.pathname);
+      return Response.json({ uploadUrl, pathname: body.pathname }, { headers: noStore });
     }
 
     const contentLength = Number(request.headers.get('content-length') || 0);
@@ -74,27 +63,20 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get('file');
-    if (!(file instanceof File) || !(file.type.startsWith('image/') || file.type.startsWith('video/'))) {
+    // Stesso elenco dei caricamenti dal browser: SVG e altri formati con script sono rifiutati.
+    if (!(file instanceof File) || !allowedTypes.includes(file.type)) {
       return Response.json({ error: 'Seleziona un’immagine o un video.' }, { status: 400, headers: noStore });
     }
     if (file.size > MAX_MEDIA_SIZE) {
       return Response.json({ error: 'Il file supera il limite di 4 MB.' }, { status: 413, headers: noStore });
     }
 
-    const extension = file.type.split('/')[1]?.replace(/[^a-zA-Z0-9+.-]/g, '') || 'img';
-    const blob = await put(
-      `${ARTICLE_MEDIA_PREFIX}${crypto.randomUUID()}.${extension}`,
-      file,
-      {
-        access: 'private',
-        addRandomSuffix: true,
-        contentType: file.type,
-        cacheControlMaxAge: 60,
-      },
-    );
+    const extension = Object.entries(ARTICLE_MEDIA_TYPES).find(([, type]) => type === file.type)?.[0] ?? 'bin';
+    const pathname = `${ARTICLE_MEDIA_PREFIX}${crypto.randomUUID()}.${extension}`;
+    await uploadFile(pathname, file, file.type);
 
-    const url = `/api/articles/media?pathname=${encodeURIComponent(blob.pathname)}`;
-    return Response.json({ url, pathname: blob.pathname }, { headers: noStore });
+    const url = `/api/articles/media?pathname=${encodeURIComponent(pathname)}`;
+    return Response.json({ url, pathname }, { headers: noStore });
   } catch (error) {
     console.error('[article-media] upload failed', error);
     return Response.json({ error: 'Impossibile caricare il file.' }, { status: 503, headers: noStore });
@@ -111,26 +93,10 @@ export async function GET(request: Request) {
       return Response.json({ error: 'File non valido.' }, { status: 400, headers: noStore });
     }
 
-    const range = request.headers.get('range');
-    const result = await get(pathname, {
-      access: 'private',
-      headers: range && /^bytes=\d*-\d*$/.test(range) ? { Range: range } : undefined,
-      abortSignal: request.signal,
-    });
-    if (!result || result.statusCode !== 200) {
-      return new Response('File non trovato.', { status: 404, headers: noStore });
-    }
-
-    const headers = new Headers({
-      'Content-Type': result.blob.contentType,
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    for (const name of ['content-length', 'content-range', 'accept-ranges']) {
-      const value = result.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-    return new Response(result.stream, { headers, status: headers.has('content-range') ? 206 : 200 });
+    // URL firmato di un'ora: immagini e video arrivano da Supabase, con supporto allo scorrimento dei video.
+    const signed = await signedFileUrl(pathname);
+    if (!signed) return new Response('File non trovato.', { status: 404, headers: noStore });
+    return Response.redirect(signed, 302);
   } catch (error) {
     console.error('[article-media] read failed', error);
     return new Response('Impossibile leggere il file.', { status: 503, headers: noStore });
