@@ -17,9 +17,9 @@ const OUTCOMES = [
   { key: 'limitReached', label: 'Limite utente', color: '#eda100' },
 ] as const;
 
-const W = 640;
-const H = 220;
-const PAD = { top: 16, right: 12, bottom: 28, left: 44 };
+const W = 560;
+const H = 240;
+const PAD = { top: 18, right: 12, bottom: 32, left: 52 };
 const plotW = W - PAD.left - PAD.right;
 const plotH = H - PAD.top - PAD.bottom;
 
@@ -47,14 +47,14 @@ function Frame({ ticks, top, days, children, hover, setHover, tooltip }: {
           return (
             <g key={tick}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} stroke="#e2e8f0" strokeWidth={1} />
-              <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize={11} fill="#64748b">{tick.toLocaleString('it-IT')}</text>
+              <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize={15} fill="#64748b">{tick.toLocaleString('it-IT')}</text>
             </g>
           );
         })}
         {hover !== null && <rect x={PAD.left + hover * band} y={PAD.top} width={band} height={plotH} fill="#0B1B3D" opacity={0.06} />}
         {children}
         {days.map((day, index) => (index % 2 === days.length % 2 ? null : (
-          <text key={day} x={PAD.left + index * band + band / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="#64748b">{dayLabel(day)}</text>
+          <text key={day} x={PAD.left + index * band + band / 2} y={H - 8} textAnchor="middle" fontSize={15} fill="#64748b">{dayLabel(day)}</text>
         )))}
         {days.map((day, index) => (
           <rect key={`hit-${day}`} x={PAD.left + index * band} y={PAD.top} width={band} height={plotH} fill="transparent"
@@ -62,7 +62,7 @@ function Frame({ ticks, top, days, children, hover, setHover, tooltip }: {
         ))}
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute top-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
+        <div className="pointer-events-none absolute top-1 min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
           style={{ left: `${Math.min(70, Math.max(0, ((PAD.left + hover * band) / W) * 100 - 5))}%` }}>
           <p className="font-bold text-slate-800">{dayLabel(days[hover])}</p>
           {tooltip}
@@ -99,7 +99,7 @@ export function NeuronsChart({ data, quota }: { data: DayPoint[]; quota: number 
         {showQuota && (
           <g>
             <line x1={PAD.left} x2={W - PAD.right} y1={quotaY} y2={quotaY} stroke="#334155" strokeWidth={1.5} strokeDasharray="4 4" />
-            <text x={W - PAD.right} y={quotaY - 4} textAnchor="end" fontSize={11} fill="#334155">quota gratuita {quota.toLocaleString('it-IT')}</text>
+            <text x={W - PAD.right} y={quotaY - 4} textAnchor="end" fontSize={15} fill="#334155">quota gratuita {quota.toLocaleString('it-IT')}</text>
           </g>
         )}
       </Frame>
