@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { UserProfile, useClerk, useUser } from '../../lib/portal-auth';
+import { UserProfile, useAuthActions, useUser } from '../../lib/portal-auth';
 
 import { ArrowLeft, ShieldCheck, UserRound } from 'lucide-react';
 import { formatPersonName } from '../../lib/format-person-name';
@@ -25,7 +25,7 @@ type ManagedUser = {
 
 export default function ProfileCenter() {
   const { isLoaded, user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuthActions();
   const [region, setRegion] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [userSort, setUserSort] = useState<UserSort>('name');

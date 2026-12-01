@@ -47,10 +47,6 @@ update content_documents d set data = h.data, version = d.version + 1, updated_a
 from content_history h where h.id = 123 and d.key = h.key;
 ```
 
-## Migrazione da Vercel Blob
-
-`scripts/migrate-blob-to-supabase.mjs` copia articoli, news, segnalazioni, iscrizioni push, chiavi VAPID, media e documenti, e verifica l'impronta di ogni file. Le istruzioni d'uso sono in testa allo script. Non modifica nulla su Vercel.
-
 ## Deploy
 
 `render.yaml` descrive il servizio Render (piano gratuito, Francoforte, controllo di stato su `/api/health`). Il piano gratuito spegne il sito dopo 15 minuti senza visite: un servizio esterno che chiama `/api/health` ogni 10 minuti lo tiene attivo e mantiene attivo anche il progetto Supabase.

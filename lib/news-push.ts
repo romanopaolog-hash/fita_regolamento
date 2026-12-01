@@ -106,7 +106,7 @@ export async function sendNewsPush(notice: NewsNotice) {
   const privateKey = createPrivateKey(keys.privateKey);
   const accounts = await accountsClient();
   const consent = new Map<string, Promise<boolean>>();
-  const subject = process.env.SITE_URL || 'https://fita-regolamento.vercel.app';
+  const subject = process.env.SITE_URL || 'https://fita-regolamento.onrender.com';
   for (let from = 0; ; from += DEVICE_PAGE) {
     const { data, error } = await supabaseAdmin().from('push_devices')
       .select('endpoint, user_id, p256dh, auth').order('endpoint').range(from, from + DEVICE_PAGE - 1);

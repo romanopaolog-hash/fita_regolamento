@@ -3,8 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 
-// Stato dell'account nel browser. Espone useUser / useClerk / SignIn / UserProfile con la
-// stessa forma usata prima con Clerk, così le pagine esistenti cambiano solo l'import.
+// Stato dell'account nel browser: useUser, useAuthActions, SignIn e UserProfile.
 
 type Metadata = {
   publicMetadata: { role?: 'user' | 'admin'; approvalStatus?: 'pending' | 'approved' | 'rejected' };
@@ -82,7 +81,7 @@ export function useUser() {
   return { isLoaded, user };
 }
 
-export function useClerk() {
+export function useAuthActions() {
   const { refresh } = useContext(AuthContext);
   return {
     signOut: async () => {
@@ -105,7 +104,7 @@ export function GoogleButton({ label = 'Accedi con Google' }: { label?: string }
   );
 }
 
-/** Modulo di accesso. Le props sono accettate per compatibilità con il vecchio componente Clerk. */
+/** Modulo di accesso con email e password, più il pulsante Google. */
 export function SignIn(props: { signUpUrl?: string; routing?: string; appearance?: unknown }) {
   const { refresh } = useContext(AuthContext);
   const [error, setError] = useState('');

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // Security headers applied to every route. The CSP is limited to directives
-// that cannot break Clerk, the inline theme script or the video embeds.
+// that cannot break the inline theme script or the video embeds.
 const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
   { key: "X-Frame-Options", value: "DENY" },

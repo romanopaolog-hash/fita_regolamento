@@ -3,8 +3,8 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { supabaseAdmin } from './supabase-admin';
 
-// Accesso con Supabase Auth. Le API espongono gli utenti nella stessa forma usata
-// prima con Clerk (publicMetadata / unsafeMetadata), così il resto del codice non cambia.
+// Accesso con Supabase Auth. Le API espongono gli utenti con publicMetadata (ruolo, approvazione)
+// e unsafeMetadata (preferenze modificabili dall'utente).
 
 export type AccountRole = 'user' | 'admin';
 export type AccountApproval = 'pending' | 'approved' | 'rejected';
@@ -65,7 +65,7 @@ export async function supabaseSession() {
   });
 }
 
-/** Equivalente di auth() di Clerk: restituisce l'id dell'utente collegato, o null. */
+/** Restituisce l'id dell'utente collegato, o null. */
 export async function auth(): Promise<{ userId: string | null }> {
   const { data } = await (await supabaseSession()).auth.getUser();
   return { userId: data.user?.id ?? null };
@@ -113,7 +113,7 @@ async function deleteUser(userId: string) {
   if (error) throw error; // il profilo viene eliminato in cascata
 }
 
-/** Gestione account lato server: stessa interfaccia usata prima con clerkClient(). */
+/** Gestione account lato server (profili e utenti Supabase). */
 export async function accountsClient() {
   return { users: { getUser, getUserList, updateUserMetadata, banUser, deleteUser } };
 }

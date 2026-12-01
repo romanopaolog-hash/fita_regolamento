@@ -1,4 +1,4 @@
--- Profili utente per Supabase Auth (sostituisce i metadati di Clerk).
+-- Profili utente per Supabase Auth: ruolo, approvazione, regione e preferenze.
 -- Eseguire dopo schema.sql. È idempotente.
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
