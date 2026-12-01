@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           <li><strong>Account:</strong> nome, cognome, indirizzo email, password (gestita dal fornitore di autenticazione, mai visibile agli amministratori), regione di appartenenza.</li>
           <li><strong>Gestione dell’accesso:</strong> ruolo (utente o amministratore), stato di approvazione dell’account, preferenza sulle notifiche.</li>
           <li><strong>Notifiche push:</strong> se le attivi, l’indirizzo tecnico del dispositivo fornito dal browser e le relative chiavi, collegati al tuo account.</li>
-          <li><strong>Assistente AI:</strong> le domande che scrivi o detti all’assistente e l’audio della dettatura. Sono inviati al fornitore AI solo per generare la risposta o la trascrizione e <strong>non vengono salvati</strong> né dal portale né dai fornitori. Il portale conserva solo il numero di domande e dettature di ogni utente per giorno (per il limite giornaliero) e statistiche anonime sull’esito delle risposte.</li>
+          <li><strong>Assistente AI:</strong> le domande che scrivi o detti all’assistente e l’audio della dettatura. Sono inviati al fornitore AI solo per generare la risposta o la trascrizione; i fornitori non li conservano. L’audio non viene salvato. Il portale conserva <strong>in forma anonima</strong> il testo delle domande e delle risposte, con le fonti citate e il solo giorno, senza alcun collegamento al tuo account; conserva inoltre il numero di domande e dettature di ogni utente per giorno (per il limite giornaliero) e statistiche anonime sull’uso.</li>
           <li><strong>Segnalazioni:</strong> il testo che invii per segnalare errori o suggerimenti sugli articoli, con il tuo nome.</li>
           <li><strong>Dati tecnici:</strong> registri di accesso e di errore generati dai server, conservati dal fornitore di hosting per il tempo necessario alla sicurezza e al funzionamento.</li>
         </ul>
@@ -32,6 +32,7 @@ export default function PrivacyPage() {
           <li>Inviare notifiche push sulle novità: consenso (art. 6.1.a), revocabile in ogni momento dal profilo.</li>
           <li>Gestire le segnalazioni sugli articoli: esecuzione del servizio richiesto (art. 6.1.b).</li>
           <li>Rispondere alle domande all’assistente AI e trascrivere la dettatura: esecuzione del servizio richiesto (art. 6.1.b). L’uso dell’assistente è facoltativo.</li>
+          <li>Consultare in forma anonima domande e risposte dell’assistente per capire quali regole non sono chiare o quali documenti mancano: legittimo interesse a migliorare il servizio (art. 6.1.f). Le voci non sono collegate a chi le ha scritte; se una domanda contenesse comunque dati personali, gli amministratori la eliminano.</li>
           <li>Proteggere il portale da abusi e accessi non autorizzati: legittimo interesse (art. 6.1.f).</li>
         </ul>
       </LegalSection>
@@ -54,7 +55,7 @@ export default function PrivacyPage() {
           <li>Dati dell’account e preferenze: finché l’account esiste. Alla cancellazione vengono eliminati anche iscrizioni push e segnalazioni collegate.</li>
           <li>Iscrizioni push: fino alla disattivazione delle notifiche o alla cancellazione dell’account.</li>
           <li>Versioni precedenti dei contenuti del portale: 90 giorni.</li>
-          <li>Domande e audio dell’assistente AI: non conservati. Contatori giornalieri per utente: finché l’account esiste. Statistiche anonime sull’uso dell’AI: senza testo delle domande né riferimento all’utente.</li>
+          <li>Audio della dettatura: non conservato. Domande e risposte dell’assistente, in forma anonima: 180 giorni, poi cancellate automaticamente. Contatori giornalieri per utente: finché l’account esiste. Statistiche sull’uso dell’AI: senza riferimento all’utente.</li>
         </ul>
       </LegalSection>
 

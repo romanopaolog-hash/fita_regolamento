@@ -81,6 +81,19 @@ create table if not exists public.chat_events (
 );
 create index if not exists chat_events_created on public.chat_events (created_at desc);
 
+-- Archivio anonimo di domande e risposte, consultabile dagli admin per capire cosa non è chiaro.
+-- Nessun riferimento all'utente e solo il giorno (non l'ora). Conservazione: 180 giorni.
+create table if not exists public.chat_archive (
+  id bigint generated always as identity primary key,
+  day date not null default ((now() at time zone 'utc')::date),
+  outcome text not null check (outcome in ('risposta', 'non_trovato', 'ricerca')),
+  question text not null,
+  answer text not null,
+  citations jsonb not null default '[]'::jsonb,
+  provider text
+);
+create index if not exists chat_archive_day on public.chat_archive (day desc, id desc);
+
 -- Domande per utente e giorno, per il limite giornaliero.
 create table if not exists public.chat_daily (
   user_id text not null,
@@ -114,6 +127,7 @@ alter table public.source_chunks enable row level security;
 alter table public.ai_usage enable row level security;
 alter table public.chat_daily enable row level security;
 alter table public.chat_events enable row level security;
+alter table public.chat_archive enable row level security;
 
 revoke all on function public.match_source_chunks(extensions.vector, integer) from public, anon, authenticated;
 revoke all on function public.search_source_chunks(text, integer) from public, anon, authenticated;

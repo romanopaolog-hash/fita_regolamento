@@ -143,6 +143,24 @@ function keywordQuery(question: string) {
   return [...new Set(words.filter(word => !STOPWORDS.has(word)))].slice(0, 12).join(' or ');
 }
 
+/** Conservazione dell'archivio anonimo di domande e risposte. */
+export const ARCHIVE_DAYS = 180;
+
+/** Salva domanda e risposta senza riferimenti all'utente e senza ora, e toglie le voci troppo vecchie. */
+async function archive(question: string, answer: ChatAnswer) {
+  const db = supabaseAdmin();
+  const citations = 'citations' in answer
+    ? answer.citations.map(c => ({ n: c.n, title: c.title, versionLabel: c.versionLabel, page: c.page, url: c.url }))
+    : [];
+  const outcome = answer.kind === 'answer' ? 'risposta' : answer.kind === 'not_found' ? 'non_trovato' : 'ricerca';
+  const { error } = await db.from('chat_archive').insert({
+    outcome, question, answer: answer.text, citations, provider: answer.kind === 'answer' ? answer.provider : null,
+  });
+  if (error) console.error('[chat] archive failed', error.message);
+  const cutoff = new Date(Date.now() - ARCHIVE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  await db.from('chat_archive').delete().lt('day', cutoff);
+}
+
 async function searchByWords(question: string): Promise<Excerpt[]> {
   const query = keywordQuery(question);
   if (!query) return [];
@@ -161,6 +179,12 @@ function searchModeAnswer(excerpts: Excerpt[]): ChatAnswer {
 }
 
 export async function answerQuestion(question: string): Promise<ChatAnswer> {
+  const answer = await buildAnswer(question);
+  await archive(question, answer);
+  return answer;
+}
+
+async function buildAnswer(question: string): Promise<ChatAnswer> {
   const started = Date.now();
 
   // 1. Passaggi più vicini alla domanda (per significato; per parole se l'AI non è disponibile).
@@ -232,4 +256,21 @@ export async function consumeDailyQuota(userId: string, kind: 'question' | 'tran
 
 export async function recordLimitReached() {
   await logEvent('limite', null, 0, Date.now());
+}
+
+/** Archivio per gli admin, dal più recente. */
+export async function listArchive(filters: { outcome?: string; query?: string; offset?: number }) {
+  let request = supabaseAdmin().from('chat_archive').select('id, day, outcome, question, answer, citations, provider', { count: 'exact' })
+    .order('day', { ascending: false }).order('id', { ascending: false });
+  if (filters.outcome) request = request.eq('outcome', filters.outcome);
+  if (filters.query) request = request.ilike('question', `%${filters.query.replace(/[%_\\,()*]/g, '')}%`);
+  const offset = filters.offset ?? 0;
+  const { data, count, error } = await request.range(offset, offset + 49);
+  if (error) throw error;
+  return { items: data, total: count ?? 0, nextOffset: offset + 50 < (count ?? 0) ? offset + 50 : null };
+}
+
+export async function deleteArchiveEntry(id: number) {
+  const { error } = await supabaseAdmin().from('chat_archive').delete().eq('id', id);
+  if (error) throw error;
 }

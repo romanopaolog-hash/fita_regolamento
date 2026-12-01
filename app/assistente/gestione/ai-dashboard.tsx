@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useUser } from '../../../lib/portal-auth';
+import { NeuronsChart, QuestionsChart } from './charts';
+import ChatArchive from './chat-archive';
 
 // Pannello admin: quale AI è in uso, quota rimasta, consumi, esiti delle domande e stato dell'indice.
 
@@ -127,7 +129,7 @@ export default function AiDashboard() {
                   <dt>Solo ricerca (AI esaurita)</dt><dd className="font-bold">{stats.today.searchMode}</dd>
                   <dt>Utenti al limite giornaliero</dt><dd className="font-bold">{stats.today.limitReached}</dd>
                 </dl>
-                <p className="mt-2 text-xs text-slate-500">Limiti per utente: {stats.limits.questionsPerUser} domande e {stats.limits.transcriptionsPerUser} dettature al giorno. Il testo delle domande non viene salvato.</p>
+                <p className="mt-2 text-xs text-slate-500">Limiti per utente: {stats.limits.questionsPerUser} domande e {stats.limits.transcriptionsPerUser} dettature al giorno. Le domande sono nell’archivio anonimo qui sotto.</p>
               </div>
               <div className={card}>
                 <h2 className="font-bold text-[#0B1B3D]">Fornitori</h2>
@@ -163,8 +165,13 @@ export default function AiDashboard() {
               )}
             </section>
 
+            <section className={`${card} grid gap-6 lg:grid-cols-2`}>
+              <NeuronsChart data={stats.history} quota={stats.limits.cloudflareDailyNeurons} />
+              <QuestionsChart data={stats.history} />
+            </section>
+
             <section className={card}>
-              <h2 className="font-bold text-[#0B1B3D]">Ultimi 14 giorni</h2>
+              <h2 className="font-bold text-[#0B1B3D]">Ultimi 14 giorni (tabella)</h2>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs text-slate-500"><tr><th className="py-1 pr-3">Giorno</th><th className="pr-3">Domande</th><th className="pr-3">Risposte</th><th className="pr-3">Non trovate</th><th className="pr-3">Solo ricerca</th><th className="pr-3">Neuroni Cloudflare</th><th className="pr-3">Chiamate Groq</th><th>Dettature</th></tr></thead>
@@ -205,6 +212,7 @@ export default function AiDashboard() {
                 </ul>
               )}
             </section>
+            <ChatArchive />
           </>
         )}
       </div>

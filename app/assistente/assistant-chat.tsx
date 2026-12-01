@@ -133,7 +133,7 @@ export default function AssistantChat() {
           <strong>Stai parlando con un sistema di intelligenza artificiale.</strong> Risponde solo con i testi dei{' '}
           <Link href="/fonti" className="font-semibold underline">Documenti ufficiali</Link> caricati nel portale e cita sempre documento e pagina.
           Le risposte possono contenere errori: <strong>fa fede il testo ufficiale</strong>. Non inserire dati personali.
-          Domande e audio sono elaborati da Cloudflare (e, se serve, da Groq) e non vengono conservati.{' '}
+          Domande e audio sono elaborati da Cloudflare (e, se serve, da Groq). L’audio non viene conservato; domande e risposte sono conservate <strong>in forma anonima</strong> per 180 giorni, per migliorare i contenuti del portale.{' '}
           <Link href="/privacy" className="font-semibold underline">Informativa</Link>.
         </p>
 
