@@ -60,6 +60,7 @@ function getArticleSubtitle(article: { description?: string }) {
 }
 
 import InstallAppButton from './install-app-button';
+import OfficialSourcesPanel from './official-sources-panel';
 import { ARTICLE_REPORT_MAX_LENGTH } from '../lib/article-report';
 import { uploadArticleMedia } from '../lib/article-media';
 import { getSectionTabs, hasSectionTab, SECTION_TAB_TYPES, type SectionTab, type SectionTabKind } from '../lib/section-tabs';
@@ -2331,26 +2332,6 @@ export default function FitaTaekwondoApp() {
           {/* HOME / NEWS */}
           {activeSectionId === 'home' && (
             <div className="space-y-4 sm:space-y-6">
-              <a href="/assistente" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#0B1B3D] sm:p-5">
-                <span className="flex items-center gap-3">
-                  <MessageSquare className="h-6 w-6 shrink-0 text-[#A60F2D]" aria-hidden="true" />
-                  <span>
-                    <span className="block text-sm font-black text-[#0B1B3D] sm:text-base">Assistente AI</span>
-                    <span className="block text-xs text-slate-600">Domande sui regolamenti, anche a voce: risposte solo dai documenti ufficiali, con la fonte</span>
-                  </span>
-                </span>
-                <span aria-hidden="true" className="text-lg font-bold text-[#0B1B3D]">→</span>
-              </a>
-              <a href="/fonti" className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#0B1B3D] sm:p-5">
-                <span className="flex items-center gap-3">
-                  <FileText className="h-6 w-6 shrink-0 text-[#A60F2D]" aria-hidden="true" />
-                  <span>
-                    <span className="block text-sm font-black text-[#0B1B3D] sm:text-base">Documenti ufficiali</span>
-                    <span className="block text-xs text-slate-600">Regolamenti WT, FITA ed ETU in PDF: versione in vigore e storico</span>
-                  </span>
-                </span>
-                <span aria-hidden="true" className="text-lg font-bold text-[#0B1B3D]">→</span>
-              </a>
               <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
@@ -2846,6 +2827,7 @@ export default function FitaTaekwondoApp() {
 
               {activeTabMode === 'materials' && (
                 <div className="space-y-3">
+                  <OfficialSourcesPanel sectionId={currentSection.id} isAdmin={isAccountAdmin} />
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-[#0B1B3D] uppercase">{activeTab.title}</h3>
                     {user && user.role === 'admin' && adminMode && (
@@ -3283,7 +3265,7 @@ export default function FitaTaekwondoApp() {
 
       {/* FOOTER */}
       <footer className="hidden md:block bg-[#0B1B3D] text-slate-400 text-xs py-6 border-t border-slate-800 w-full mt-auto">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto pl-6 pr-24 flex items-center justify-between">
           <p className="text-white font-bold">Federazione Italiana Taekwondo © 2026</p>
           <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
           <p className="text-[11px]">
@@ -3294,6 +3276,11 @@ export default function FitaTaekwondoApp() {
       </footer>
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
+      {user && (
+        <a href="/assistente" aria-label="Apri l'assistente AI" title="Assistente AI" className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#A60F2D] text-white shadow-lg ring-4 ring-white/70 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
+          <MessageSquare className="h-6 w-6" aria-hidden="true" />
+        </a>
+      )}
       <nav aria-label="Navigazione principale" className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0B1B3D] text-slate-300 border-t border-slate-800 z-40 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-stretch shadow-2xl">
         <button
           type="button"

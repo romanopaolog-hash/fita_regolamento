@@ -207,6 +207,15 @@ export default function ProfileCenter() {
           </form>
         </section>
 
+        {isAdmin && (
+          <section aria-labelledby="admin-tools-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <h2 id="admin-tools-title" className="text-lg font-bold text-[#0B1B3D]">Strumenti admin</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/fonti" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Gestisci i regolamenti ufficiali</Link>
+              <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Assistente AI: consumi e domande</Link>
+            </div>
+          </section>
+        )}
         {isAdmin && <ArticleReports />}
 
         {isAdmin && (
