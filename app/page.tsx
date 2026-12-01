@@ -3278,14 +3278,14 @@ export default function FitaTaekwondoApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       {user && (
-        <a href="/assistente" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className="group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2.5 rounded-full bg-[#A60F2D] py-2 pl-2 pr-4 text-white shadow-lg shadow-black/25 ring-2 ring-white transition hover:bg-[#8a0c25] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
-          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#A60F2D]">
+        <a href="/assistente" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className="group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0B1B3D] py-2 pl-2 pr-4 text-white shadow-lg shadow-slate-900/30 transition hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1B3D] ring-2 ring-[#A60F2D]/70">
             <BotMessageSquare className="h-5 w-5" aria-hidden="true" />
             <Sparkles className="absolute -right-1 -top-1 h-4 w-4 fill-amber-300 text-amber-400" aria-hidden="true" />
           </span>
           <span className="flex flex-col text-left leading-tight">
             <span className="text-sm font-black">Assistente AI</span>
-            <span className="text-[11px] font-semibold text-white/85">Chiedi sui regolamenti</span>
+            <span className="text-[11px] font-semibold text-slate-300">Chiedi sui regolamenti</span>
           </span>
         </a>
       )}
