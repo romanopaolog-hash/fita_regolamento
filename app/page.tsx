@@ -2158,10 +2158,11 @@ export default function FitaTaekwondoApp() {
               {user ? (
                 <div className="flex items-center gap-3">
                   {user.role === 'admin' && (
-                    <div role="group" aria-label="Modalità di visualizzazione" className="flex rounded-lg bg-white/10 p-0.5 text-[11px] font-semibold">
-                      <button type="button" onClick={() => setAdminMode(false)} aria-pressed={!adminMode} className={`h-7 rounded-md px-2.5 transition-colors ${!adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Utente</button>
-                      <button type="button" onClick={() => setAdminMode(true)} aria-pressed={adminMode} className={`h-7 rounded-md px-2.5 transition-colors ${adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Admin</button>
-                    </div>
+                    <button type="button" role="switch" aria-checked={adminMode} aria-label="Modalità admin" onClick={() => setAdminMode(mode => !mode)} className="relative grid w-[124px] grid-cols-2 rounded-lg bg-white/10 p-0.5 text-[11px] font-semibold">
+                      <span aria-hidden="true" className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md shadow-sm transition-[translate,background-color] duration-300 ease-out motion-reduce:transition-none ${adminMode ? 'translate-x-full bg-amber-400' : 'translate-x-0 bg-blue-600'}`} />
+                      <span className={`relative flex h-7 items-center justify-center transition-colors duration-300 ${!adminMode ? 'text-white' : 'text-slate-300'}`}>Utente</span>
+                      <span className={`relative flex h-7 items-center justify-center transition-colors duration-300 ${adminMode ? 'text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</span>
+                    </button>
                   )}
                   <button onClick={openProfilePage} className="inline-flex items-center gap-2 rounded-md border border-slate-500 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20">
                     <Settings className="w-3.5 h-3.5 text-amber-400" />
@@ -2197,10 +2198,11 @@ export default function FitaTaekwondoApp() {
             </div>
 
             {isAccountAdmin && (
-              <div role="group" aria-label="Modalità di visualizzazione" className="flex rounded-lg bg-[#0B1B3D] p-1 text-xs font-semibold md:hidden">
-                <button type="button" onClick={() => setAdminMode(false)} aria-pressed={!adminMode} className={`h-9 rounded-md px-3 transition-colors ${!adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300'}`}>Utente</button>
-                <button type="button" onClick={() => setAdminMode(true)} aria-pressed={adminMode} className={`h-9 rounded-md px-3 transition-colors ${adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</button>
-              </div>
+              <button type="button" role="switch" aria-checked={adminMode} aria-label="Modalità admin" onClick={() => setAdminMode(mode => !mode)} className="relative grid w-[140px] grid-cols-2 rounded-lg bg-[#0B1B3D] p-1 text-xs font-semibold md:hidden">
+                <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md shadow-sm transition-[translate,background-color] duration-300 ease-out motion-reduce:transition-none ${adminMode ? 'translate-x-full bg-amber-400' : 'translate-x-0 bg-blue-600'}`} />
+                <span className={`relative flex h-9 items-center justify-center transition-colors duration-300 ${!adminMode ? 'text-white' : 'text-slate-300'}`}>Utente</span>
+                <span className={`relative flex h-9 items-center justify-center transition-colors duration-300 ${adminMode ? 'text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</span>
+              </button>
             )}
 
             <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:max-w-md sm:flex-1">
@@ -2297,15 +2299,6 @@ export default function FitaTaekwondoApp() {
           </div>
         </header>
 
-        <aside aria-label="Nota sull’accuratezza dei contenuti" className="border-b border-slate-200 bg-slate-50 text-slate-600">
-          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-            <p className="text-[10px] leading-relaxed sm:text-xs">
-              I contenuti sono stati elaborati con AI e revisionati da una persona, ma possono contenere errori: verifica le informazioni sul <a href="https://www.taekwondoitalia.it/" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900">sito ufficiale FITA</a> e nei regolamenti aggiornati.
-            </p>
-          </div>
-        </aside>
-
         {/* --- NAVIGAZIONE DESKTOP --- */}
         <nav className="hidden md:block bg-white border-b border-slate-200 shadow-sm">
           <div className="max-w-7xl mx-auto px-6 py-2">
@@ -2336,13 +2329,22 @@ export default function FitaTaekwondoApp() {
           </div>
         </nav>
 
+        <aside aria-label="Nota sull’accuratezza dei contenuti" className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+            <p className="text-[10px] leading-relaxed sm:text-xs">
+              I contenuti sono stati elaborati con AI e revisionati da una persona, ma possono contenere errori: verifica le informazioni sul <a href="https://www.taekwondoitalia.it/" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900">sito ufficiale FITA</a> e nei regolamenti aggiornati.
+            </p>
+          </div>
+        </aside>
+
         {/* --- CONTENUTO PRINCIPALE --- */}
-        <main className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 w-full`}>
+        <main className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 w-full`}>
           
           {/* HOME / NEWS */}
           {activeSectionId === 'home' && (
-            <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="space-y-3 sm:space-y-4">
+              <div className="bg-white p-3 sm:px-5 sm:py-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
                     <Megaphone className="w-3.5 h-3.5" /> Comunicati Ufficiali
@@ -2451,8 +2453,8 @@ export default function FitaTaekwondoApp() {
 
           {/* SEZIONE SELEZIONATA */}
           {currentSection && (
-            <div className="space-y-4 sm:space-y-6">
-              <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-3 sm:space-y-4">
+              <div className="bg-white p-3 sm:px-5 sm:py-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-[10px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
                     <span>{currentSection.code}</span>
@@ -2529,7 +2531,12 @@ export default function FitaTaekwondoApp() {
                           <option value="favorites-first">Preferiti per primi</option>
                         </select>
                       </label>
-                      <label className="flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" checked={prioritizeSuggested} onChange={e => setPrioritizeSuggested(e.target.checked)} className="accent-amber-600" /> Preferiti e suggeriti in cima</label>
+                      <button type="button" role="switch" aria-checked={prioritizeSuggested} onClick={() => setPrioritizeSuggested(value => !value)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${prioritizeSuggested ? 'border-[#0B1B3D]/20 bg-slate-50 text-[#0B1B3D]' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
+                        <span aria-hidden="true" className={`relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 ${prioritizeSuggested ? 'bg-[#0B1B3D]' : 'bg-slate-300'}`}>
+                          <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${prioritizeSuggested ? 'translate-x-3' : 'translate-x-0'}`} />
+                        </span>
+                        Preferiti e suggeriti in cima
+                      </button>
                     </div>
 
                     {user && user.role === 'admin' && adminMode && (
