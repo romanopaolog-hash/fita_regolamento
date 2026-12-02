@@ -2507,20 +2507,15 @@ export default function FitaTaekwondoApp() {
                       <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); setSectionTitleDraft(currentSection.title); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B1B3D] hover:bg-slate-50">
                         <Settings className="h-3.5 w-3.5" aria-hidden="true" /> Modifica sezione
                       </button>
-                      {(currentSection as any).hidden ? (
-                        <>
-                          <span className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 text-xs font-bold text-amber-900">
-                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascosta agli utenti
-                          </span>
-                          <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-xs font-bold text-white hover:bg-[#13285a]">
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Mostra agli utenti
-                          </button>
-                        </>
-                      ) : (
-                        <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascondi agli utenti
-                        </button>
-                      )}
+                      {/* Un solo interruttore: acceso = sezione visibile agli utenti */}
+                      <button type="button" role="switch" aria-checked={!(currentSection as any).hidden} onClick={() => toggleSectionVisibility(currentSection.id)}
+                        className={`inline-flex min-h-8 items-center gap-2 rounded-lg border px-3 text-xs font-bold transition-colors ${(currentSection as any).hidden ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                        {(currentSection as any).hidden ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {(currentSection as any).hidden ? 'Nascosta agli utenti' : 'Visibile agli utenti'}
+                        <span aria-hidden="true" className={`relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 ${(currentSection as any).hidden ? 'bg-amber-300' : 'bg-emerald-600'}`}>
+                          <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${(currentSection as any).hidden ? 'translate-x-0' : 'translate-x-3'}`} />
+                        </span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -2646,7 +2641,7 @@ export default function FitaTaekwondoApp() {
                   ) : (
                     <div className={isWideLayout ? 'grid grid-cols-[minmax(260px,320px)_minmax(0,1fr)] items-start gap-6' : ''}>
                     {isWideLayout && (
-                      <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+                      <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
                         {filteredSubsections.map((sub, index) => {
                           const isCurrent = sub.id === readerSubsection?.id;
                           const isFavItem = favorites.includes(sub.id);
