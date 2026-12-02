@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { SignIn, useAuthActions, useUser } from '../lib/portal-auth';
 import { useRouter } from 'next/navigation';
 import { getAccountApprovalStatus } from '../lib/account-approval';
@@ -531,6 +531,9 @@ function reconcileArticleSections(cloudSections: any[], deviceSections: any[], l
     };
   });
 }
+
+/** Il pulsante dell'assistente ha già fatto la sua animazione d'ingresso in questa visita. */
+let fabIntroSeen = false;
 
 export default function FitaTaekwondoApp() {
   const router = useRouter();
@@ -1774,6 +1777,21 @@ export default function FitaTaekwondoApp() {
     openLinkedArticle(articleId);
     if (!window.matchMedia('(min-width: 768px)').matches) setAssistantOpen(false);
   };
+
+  // Pulsante dell'assistente su telefono: al primo avvio dell'app si mostra esteso e dopo qualche
+  // secondo si chiude sull'icona; tornando alla home (o ricaricando nella stessa sessione) resta chiuso.
+  const [fabCompact, setFabCompact] = useState(false);
+  const hasUser = Boolean(user);
+  useLayoutEffect(() => {
+    if (!hasUser) return;
+    let seen = fabIntroSeen;
+    try { seen ||= window.sessionStorage.getItem('fita_fab_intro') === '1'; } catch {}
+    if (seen) { setFabCompact(true); return; }
+    fabIntroSeen = true;
+    try { window.sessionStorage.setItem('fita_fab_intro', '1'); } catch {}
+    const timer = window.setTimeout(() => setFabCompact(true), 2800);
+    return () => window.clearTimeout(timer);
+  }, [hasUser]);
 
   const submitArticleReport = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -3415,14 +3433,18 @@ export default function FitaTaekwondoApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       {user && (
-        <button type="button" onClick={openAssistant} aria-expanded={assistantOpen} aria-controls="assistant-panel" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className={`${assistantOpen ? 'hidden' : 'inline-flex'} group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 items-center gap-2.5 rounded-full border border-white/15 bg-[#0B1B3D] py-2 pl-2 pr-4 text-white shadow-lg shadow-slate-900/30 transition hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6`}>
-          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1B3D] ring-2 ring-[#A60F2D]/70">
-            <BotMessageSquare className="h-5 w-5" aria-hidden="true" />
-            <Sparkles className="absolute -right-1 -top-1 h-4 w-4 fill-amber-300 text-amber-400" aria-hidden="true" />
+        <button type="button" onClick={openAssistant} aria-expanded={assistantOpen} aria-controls="assistant-panel" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti"
+          className={`${assistantOpen ? 'hidden' : 'inline-flex'} group fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 items-center rounded-full border border-white/15 bg-[#0B1B3D] py-1.5 pl-1.5 text-white shadow-lg shadow-slate-900/30 transition-[padding,background-color,box-shadow] duration-500 ease-out hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] motion-reduce:transition-none md:right-6 md:bottom-6 md:py-2 md:pl-2 md:pr-4 ${fabCompact ? 'pr-1.5' : 'pr-3.5'}`}>
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1B3D] ring-2 ring-[#A60F2D]/70 md:h-10 md:w-10">
+            <BotMessageSquare className="h-[18px] w-[18px] md:h-5 md:w-5" aria-hidden="true" />
+            <Sparkles className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-amber-300 text-amber-400 md:h-4 md:w-4" aria-hidden="true" />
           </span>
-          <span className="flex flex-col text-left leading-tight">
-            <span className="text-sm font-black">Assistente AI</span>
-            <span className="text-[11px] font-semibold text-slate-300">Chiedi sui regolamenti</span>
+          {/* Su telefono, al primo avvio, la scritta resta qualche secondo e poi si chiude sull'icona. */}
+          <span aria-hidden="true" className={`grid transition-[grid-template-columns,opacity,margin] duration-500 ease-out motion-reduce:transition-none md:ml-2.5 md:grid-cols-[minmax(0,1fr)] md:opacity-100 ${fabCompact ? 'ml-0 grid-cols-[minmax(0,0fr)] opacity-0' : 'ml-2 grid-cols-[minmax(0,1fr)] opacity-100'}`}>
+            <span className="flex min-w-0 flex-col overflow-hidden whitespace-nowrap text-left leading-tight">
+              <span className="text-[13px] font-black md:text-sm">Assistente AI</span>
+              <span className="text-[11px] font-semibold text-slate-300">Chiedi sui regolamenti</span>
+            </span>
           </span>
         </button>
       )}
@@ -3434,7 +3456,7 @@ export default function FitaTaekwondoApp() {
             aria-label="Assistente AI"
             aria-hidden={!assistantOpen}
             inert={!assistantOpen}
-            style={assistantDrag !== null ? { transform: `translateY(${assistantDrag}px)`, transition: 'none' } : undefined}
+            style={assistantDrag !== null ? { translate: `0 ${assistantDrag}px`, transition: 'none' } : undefined}
             className={`fixed inset-x-0 bottom-0 z-[56] flex h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-[#F4F6F9] shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none md:inset-x-auto md:top-0 md:right-0 md:h-dvh md:w-[420px] md:rounded-none md:border-l md:border-slate-200 ${assistantOpen ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
           >
             <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} onOpenArticle={openArticleFromAssistant} onDrag={setAssistantDrag} />

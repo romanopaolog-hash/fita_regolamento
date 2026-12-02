@@ -56,9 +56,17 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottom = useRef<HTMLDivElement | null>(null);
   const input = useRef<HTMLTextAreaElement | null>(null);
-  const dragStart = useRef<number | null>(null);
+  // Trascinamento del foglio (telefono): inizio, ultimo punto e se il gesto è partito davvero.
+  const drag = useRef<{ startY: number; lastY: number; lastT: number; velocity: number; active: boolean; pointerId: number } | null>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [turns]);
+  // La casella parte alta quanto i pulsanti (48 px) e cresce con il testo fino a 128 px.
+  useEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = '48px';
+    box.style.height = `${Math.min(128, Math.max(48, box.scrollHeight))}px`;
+  }, [question]);
   useEffect(() => {
     if (!open) return;
     // Su telefono non si apre la tastiera da sola: copre metà del foglio.
@@ -125,32 +133,48 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
     stopTimer.current = setTimeout(() => media.state === 'recording' && media.stop(), MAX_SECONDS * 1000);
   };
 
-  // Maniglia del foglio (telefono): trascinando in basso si chiude.
+  // Su telefono il foglio si chiude trascinandolo in basso dalla maniglia o dall'intestazione:
+  // oltre DRAG_CLOSE px, o con un colpo veloce, si chiude; altrimenti torna su con un'animazione.
+  const isPhone = () => !window.matchMedia('(min-width: 768px)').matches;
   const dragHandlers = {
     onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
-      dragStart.current = event.clientY;
-      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* il gesto funziona anche senza */ }
+      if (!isPhone() || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      drag.current = { startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp, velocity: 0, active: false, pointerId: event.pointerId };
     },
     onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (dragStart.current === null) return;
-      onDrag(Math.max(0, event.clientY - dragStart.current));
+      const state = drag.current;
+      if (!state) return;
+      const offset = event.clientY - state.startY;
+      // Il gesto parte solo dopo qualche pixel verso il basso: così i tocchi sui pulsanti restano clic.
+      if (!state.active) {
+        if (offset < 8) return;
+        state.active = true;
+        try { event.currentTarget.setPointerCapture(state.pointerId); } catch { /* funziona anche senza */ }
+      }
+      const dt = Math.max(1, event.timeStamp - state.lastT);
+      state.velocity = (event.clientY - state.lastY) / dt;
+      state.lastY = event.clientY;
+      state.lastT = event.timeStamp;
+      onDrag(Math.max(0, offset));
     },
     onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (dragStart.current === null) return;
-      const offset = event.clientY - dragStart.current;
-      dragStart.current = null;
+      const state = drag.current;
+      drag.current = null;
+      if (!state?.active) return;
+      const offset = event.clientY - state.startY;
       onDrag(null);
-      if (offset > DRAG_CLOSE) onClose();
+      if (offset > DRAG_CLOSE || state.velocity > 0.6) onClose();
     },
-    onPointerCancel: () => { dragStart.current = null; onDrag(null); },
+    onPointerCancel: () => { if (drag.current?.active) onDrag(null); drag.current = null; },
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col text-slate-800">
-      <div {...dragHandlers} className="flex shrink-0 touch-none justify-center pt-2 pb-1 md:hidden" aria-hidden="true">
+      <div {...dragHandlers} className="shrink-0 touch-none md:touch-auto">
+      <div className="flex justify-center bg-white pt-2 pb-1 md:hidden" aria-hidden="true">
         <span className="h-1.5 w-10 rounded-full bg-slate-300" />
       </div>
-      <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-4 py-2.5 md:py-3">
+      <header className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2.5 md:py-3">
         <Bot className="h-5 w-5 shrink-0 text-[#A60F2D]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-bold text-[#0B1B3D]">Assistente AI</h2>
@@ -160,6 +184,7 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
+      </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
@@ -196,10 +221,10 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
             onChange={event => setQuestion(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
             maxLength={500}
-            rows={2}
+            rows={1}
             placeholder={transcribing ? 'Trascrizione in corso…' : 'Scrivi la tua domanda…'}
             disabled={transcribing}
-            className="min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-slate-300 p-2.5 text-base sm:text-sm"
+            className="block h-12 max-h-32 min-w-0 flex-1 resize-none rounded-lg border border-slate-300 px-3 py-[11px] text-base leading-6 sm:text-sm sm:leading-6"
           />
           <button
             type="button"

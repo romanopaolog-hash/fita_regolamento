@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, ChevronDown, ExternalLink, FileText, History, Loader2, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, FileText, History, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 import { getSectionTabs, type SectionTab } from '../../lib/section-tabs';
 import DiscoveryPanel from './discovery-panel';
@@ -254,25 +254,22 @@ function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
   source: Source; isAdmin: boolean; publishedIn: Placement[]; targets: Placement[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [showImport, setShowImport] = useState(false);
   const current = source.versions.find(v => v.status === 'current');
   const previous = source.versions.filter(v => v.status === 'superseded');
   const review = source.versions.filter(v => v.status === 'draft');
-  const rejected = source.versions.filter(v => v.status === 'rejected');
-  const canDelete = isAdmin;
   const latest = review[0] ?? current;
 
   const remove = async () => {
     const warning = current || previous.length
       ? `Eliminare definitivamente “${source.title}”?\n\nSi cancellano tutte le versioni, anche quella in vigore${publishedIn.length ? `; il documento sparisce da ${publishedIn.map(p => p.label).join(', ')}` : ''} e l’assistente AI non lo userà più. L’operazione non si può annullare.`
-      : `Eliminare “${source.title}” e le sue bozze?`;
+      : `Eliminare “${source.title}”? Il PDF verrà cancellato.`;
     if (!window.confirm(warning)) return;
     try { await send('/api/sources', 'DELETE', { id: source.id }); await onDone('Documento eliminato.'); }
     catch (error) { onError(error instanceof Error ? error.message : 'Eliminazione non riuscita.'); }
   };
 
   return (
-    <li className={open ? 'bg-slate-50/60' : ''}>
+    <li className={open ? 'bg-slate-50' : ''}>
       <div className="flex items-start gap-3 px-3 py-3 sm:px-4">
         <span className={`mt-0.5 inline-flex h-6 min-w-11 shrink-0 items-center justify-center rounded px-1.5 text-[11px] font-black ${BODY_BADGE[source.body] ?? BODY_BADGE.altro}`}>
           {source.body === 'altro' ? 'ALTRO' : source.body}
@@ -304,37 +301,82 @@ function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
       </div>
 
       {open && (
-        <div className="space-y-3 px-3 pb-4 sm:pl-[4.75rem] sm:pr-4">
-          {isAdmin && review.map(v => <DraftReview key={v.id} version={v} onDone={onDone} onError={onError} />)}
-          {current && <VersionRow version={current} />}
-          {isAdmin && current && <PublishControl source={source} publishedIn={publishedIn} targets={targets} onDone={onDone} onError={onError} />}
-          {!current && review.length === 0 && <p className="text-sm text-slate-600">Nessuna versione in vigore.</p>}
-          {previous.length > 0 && (
-            <details className="rounded-lg border border-slate-200 bg-white">
-              <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-700">
-                <History className="h-4 w-4" aria-hidden="true" /> Versioni precedenti ({previous.length})
-              </summary>
-              <div className="space-y-2 border-t border-slate-200 p-2">{previous.map(v => <VersionRow key={v.id} version={v} />)}</div>
-            </details>
-          )}
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setShowImport(value => !value)} className={secondaryWhite} aria-expanded={showImport}>
-                <Upload className="h-4 w-4" aria-hidden="true" /> {showImport ? 'Chiudi importazione' : 'Importa nuova versione'}
-              </button>
-              {source.officialUrl && (
-                <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className={secondaryWhite}>
-                  Pagina ufficiale <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
-              {canDelete && <button type="button" onClick={remove} className={`${secondaryWhite} text-red-700 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /> Elimina</button>}
-            </div>
-          )}
-          {showImport && <ImportForm source={source} onDone={async text => { setShowImport(false); await onDone(text); }} />}
-          {rejected.length > 0 && <p className="text-xs text-slate-500">Bozze scartate: {rejected.map(v => v.versionLabel).join(', ')}.</p>}
+        <div className="px-3 pb-4 sm:pl-[4.75rem] sm:pr-4">
+          <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            {isAdmin && review.map(v => <DraftReview key={v.id} version={v} canDiscard={Boolean(current)} onDone={onDone} onError={onError} />)}
+            {current && (
+              <DetailBlock title="Versione in vigore" badge={<span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">In vigore</span>}>
+                <VersionDetails version={current} />
+              </DetailBlock>
+            )}
+            {isAdmin && current && (
+              <DetailBlock title="Visibile agli utenti in">
+                <PublishControl source={source} publishedIn={publishedIn} targets={targets} onDone={onDone} onError={onError} />
+              </DetailBlock>
+            )}
+            {!current && review.length === 0 && <p className="p-4 text-sm text-slate-600">Nessuna versione in vigore.</p>}
+            {previous.length > 0 && (
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                  <History className="h-4 w-4 text-slate-500" aria-hidden="true" /> Versioni precedenti ({previous.length})
+                  <ChevronDown className="ml-auto h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="space-y-4 px-4 pb-4">{previous.map(v => <VersionDetails key={v.id} version={v} />)}</div>
+              </details>
+            )}
+            {isAdmin && (
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5">
+                {source.officialUrl
+                  ? <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-[#0B1B3D] hover:underline">Pagina dell’ente <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+                  : <span />}
+                <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50">
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Elimina documento
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </li>
+  );
+}
+
+function DetailBlock({ title, badge, tone = 'plain', children }: { title: string; badge?: React.ReactNode; tone?: 'plain' | 'draft'; children: React.ReactNode }) {
+  return (
+    <section className={`space-y-3 p-4 ${tone === 'draft' ? 'bg-amber-50/60' : ''}`}>
+      <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#0B1B3D]">{title}{badge}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Tutte le informazioni di una versione, leggibili: etichetta a sinistra, valore a destra. */
+function VersionDetails({ version }: { version: Version }) {
+  const rows: Array<[string, React.ReactNode]> = [
+    ['Versione', version.versionLabel],
+    ['In vigore dal', version.effectiveDate ? formatDate(version.effectiveDate) : 'non indicato'],
+    ['Pagine', <>{version.pageCount}{version.emptyPages > 0 && <span className="font-semibold text-amber-800"> · {version.emptyPages} senza testo (scansioni)</span>}</>],
+    ['File', <span className="[overflow-wrap:anywhere]">{version.fileName} · {formatSize(version.fileSize)}</span>],
+    ['Importato il', formatDate(version.importedAt)],
+  ];
+  if (version.reviewedAt && version.status !== 'draft') rows.push(['Approvato il', formatDate(version.reviewedAt)]);
+  if (version.originalUrl) rows.push(['Origine', <a href={version.originalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#0B1B3D] hover:underline">sito originale <ExternalLink className="h-3 w-3" aria-hidden="true" /></a>]);
+  return (
+    <div className="space-y-3">
+      <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-slate-500">{label}</dt>
+            <dd className="text-slate-800">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {version.notes && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{version.notes}</p>}
+      <div className="flex flex-wrap gap-2">
+        <a href={`/api/sources/file?version=${version.id}`} target="_blank" rel="noopener" className={secondaryWhite}><FileText className="h-4 w-4" aria-hidden="true" /> Apri il PDF</a>
+        <a href={`/api/sources/file?version=${version.id}&download=1`} className={secondaryWhite}>Scarica</a>
+      </div>
+    </div>
   );
 }
 
@@ -362,28 +404,27 @@ function PublishControl({ source, publishedIn, targets, onDone, onError }: {
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <p className="text-sm font-semibold text-[#0B1B3D]">Visibile agli utenti in</p>
+    <div className="space-y-2.5">
       {publishedIn.length === 0
-        ? <p className="mt-0.5 text-xs text-slate-500">Nessuna sezione: per ora resta solo nell’archivio.</p>
+        ? <p className="text-sm text-slate-600">Nessuna sezione: per ora resta solo nell’archivio e l’assistente AI non lo usa.</p>
         : (
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-1.5">
             {publishedIn.map(placement => (
-              <li key={key(placement)} className="inline-flex items-center gap-1 rounded-full bg-blue-50 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-blue-800">
+              <li key={key(placement)} className="inline-flex items-center gap-1 rounded-full bg-blue-50 py-1 pr-1 pl-3 text-sm font-semibold text-blue-800">
                 {placement.label}
-                <button type="button" disabled={busy} onClick={() => change(placement, false)} aria-label={`Togli da ${placement.label}`} className="grid h-5 w-5 place-items-center rounded-full hover:bg-blue-100 disabled:opacity-40"><X className="h-3 w-3" /></button>
+                <button type="button" disabled={busy} onClick={() => change(placement, false)} aria-label={`Togli da ${placement.label}`} title="Togli da questa sezione" className="grid h-6 w-6 place-items-center rounded-full hover:bg-blue-100 disabled:opacity-40"><X className="h-3.5 w-3.5" /></button>
               </li>
             ))}
           </ul>
         )}
       {available.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <select value={choice} onChange={event => setChoice(event.target.value)} aria-label="Sezione in cui pubblicare" className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm sm:flex-none">
+        <div className="flex flex-wrap gap-2">
+          <select value={choice} onChange={event => setChoice(event.target.value)} aria-label="Sezione in cui pubblicare" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-sm sm:max-w-xs">
             <option value="">Scegli una sezione…</option>
             {available.map(t => <option key={key(t)} value={key(t)}>{t.label}</option>)}
           </select>
           <button type="button" disabled={!choice || busy} onClick={() => { const target = available.find(t => key(t) === choice); if (target) void change(target, true); }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-40">
+            className={`${primary} disabled:opacity-40`}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Pubblica
           </button>
         </div>
@@ -392,31 +433,8 @@ function PublishControl({ source, publishedIn, targets, onDone, onError }: {
   );
 }
 
-function VersionRow({ version }: { version: Version }) {
-  const status = STATUS[version.status];
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
-          {version.versionLabel}
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${status.className}`}>{status.label}</span>
-        </p>
-        <p className="text-xs text-slate-500">
-          {version.effectiveDate ? `In vigore dal ${formatDate(version.effectiveDate)} · ` : ''}
-          {version.pageCount === 1 ? '1 pagina' : `${version.pageCount} pagine`} · {formatSize(version.fileSize)}
-          {version.emptyPages > 0 && <span className="font-semibold text-amber-800"> · {version.emptyPages} senza testo</span>}
-        </p>
-      </div>
-      <div className="flex gap-1 text-sm">
-        <a href={`/api/sources/file?version=${version.id}`} target="_blank" rel="noopener" className="rounded-lg px-2.5 py-1.5 font-semibold text-[#0B1B3D] hover:bg-slate-100">Apri</a>
-        <a href={`/api/sources/file?version=${version.id}&download=1`} className="rounded-lg px-2.5 py-1.5 font-semibold text-[#0B1B3D] hover:bg-slate-100">Scarica</a>
-      </div>
-    </div>
-  );
-}
-
-function DraftReview({ version, onDone, onError }: {
-  version: Version; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
+function DraftReview({ version, canDiscard, onDone, onError }: {
+  version: Version; canDiscard: boolean; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
 }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -430,13 +448,13 @@ function DraftReview({ version, onDone, onError }: {
 
   const review = async (action: 'approve' | 'reject') => {
     const question = action === 'approve'
-      ? `Approvare "${version.versionLabel}"? Diventa la versione in vigore: poi potrai pubblicarla in una sezione dalla scheda “In vigore”.`
-      : `Scartare "${version.versionLabel}"? Il PDF verrà eliminato.`;
+      ? `Approvare “${version.versionLabel}”? Diventa la versione in vigore: poi potrai pubblicarla in una sezione.`
+      : `Scartare la bozza “${version.versionLabel}”? Il documento resta con la versione in vigore attuale.`;
     if (!window.confirm(question)) return;
     setBusy(true);
     try {
       await send('/api/sources/versions', 'PATCH', { versionId: version.id, action });
-      await onDone(action === 'approve' ? `"${version.versionLabel}" è ora in vigore.` : 'Bozza scartata.');
+      await onDone(action === 'approve' ? `“${version.versionLabel}” è ora in vigore.` : 'Bozza scartata: resta la versione in vigore.');
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Operazione non riuscita.');
       setBusy(false);
@@ -444,16 +462,16 @@ function DraftReview({ version, onDone, onError }: {
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5">
-      <VersionRow version={version} />
-      {version.notes && <p className="px-1 text-xs text-slate-600">{version.notes}</p>}
+    <DetailBlock title={canDiscard ? 'Nuova versione da revisionare' : 'Bozza da revisionare'} tone="draft"
+      badge={<span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Bozza</span>}>
+      <VersionDetails version={version} />
       {version.emptyPages > 0 && (
-        <p className="px-1 text-xs font-semibold text-amber-900">
+        <p className="text-xs font-semibold text-amber-900">
           {version.emptyPages} pagine su {version.pageCount} non contengono testo (probabilmente scansioni): l’assistente AI non potrà usarle.
         </p>
       )}
       {preview && (
-        <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg bg-white p-3 text-xs text-slate-700">
+        <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
           {preview.emptyPageNumbers.length > 0 && <p>Pagine senza testo: {preview.emptyPageNumbers.join(', ')}.</p>}
           {preview.sample.length === 0 && <p>Nessun testo estratto.</p>}
           {preview.sample.map(item => (
@@ -461,46 +479,72 @@ function DraftReview({ version, onDone, onError }: {
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-t border-amber-200/70 pt-3">
         <button type="button" disabled={busy} onClick={() => review('approve')} className={primary}><Check className="h-4 w-4" aria-hidden="true" /> Approva</button>
-        {!preview && <button type="button" onClick={loadPreview} className={secondaryWhite}>Controlla il testo</button>}
-        <button type="button" disabled={busy} onClick={() => review('reject')} className={`${secondaryWhite} text-red-700 hover:bg-red-50`}>Scarta</button>
+        {!preview && <button type="button" onClick={loadPreview} className={secondaryWhite}>Controlla il testo estratto</button>}
+        {/* Scartare ha senso solo se c'è già una versione in vigore da tenere; altrimenti si elimina il documento. */}
+        {canDiscard && <button type="button" disabled={busy} onClick={() => review('reject')} className={`${secondaryWhite} text-red-700 hover:bg-red-50`}>Scarta questa bozza</button>}
       </div>
-    </div>
+    </DetailBlock>
   );
 }
 
+/** Nuovo documento caricato a mano: scheda e PDF insieme, entra come bozza. */
 function NewSourceForm({ onDone, onClose }: { onDone: (text: string) => Promise<void>; onClose: () => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    setBusy(true);
+    const file = data.get('file');
     setError('');
+    if (!(file instanceof File) || file.size === 0) { setError('Seleziona il PDF.'); return; }
+    if (!file.name.toLowerCase().endsWith('.pdf')) { setError('Il file deve essere un PDF.'); return; }
+    let sourceId: string | null = null;
     try {
-      await send('/api/sources', 'POST', {
+      setBusy('Creazione del documento…');
+      const created = await send('/api/sources', 'POST', {
         title: data.get('title'), body: data.get('body'), discipline: data.get('discipline'), officialUrl: data.get('officialUrl') || null,
-      });
+      }) as { id: string };
+      sourceId = created.id;
+      // 1. Il server autorizza il caricamento; 2. il browser carica il PDF; 3. il server ne legge il testo.
+      setBusy('Caricamento del PDF…');
+      const ticket = await send('/api/sources/upload', 'POST', { size: file.size }) as { uploadUrl: string; pathname: string };
+      const upload = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: file });
+      if (!upload.ok) throw new Error('Caricamento del PDF non riuscito.');
+      setBusy('Lettura del testo…');
+      const result = await send('/api/sources/versions', 'POST', {
+        sourceId, mode: 'upload', pathname: ticket.pathname, fileName: file.name, originalUrl: data.get('officialUrl') || null,
+        versionLabel: data.get('versionLabel'), effectiveDate: data.get('effectiveDate') || null, notes: '',
+      }) as { pageCount?: number; emptyPages?: number };
       form.reset();
-      await onDone('Documento creato: aprilo nell’elenco e importa il suo PDF.');
+      const empty = result?.emptyPages ? `, ${result.emptyPages} senza testo` : '';
+      await onDone(`Bozza creata (${result?.pageCount === 1 ? '1 pagina' : `${result?.pageCount ?? '?'} pagine`}${empty}): la trovi in “Da revisionare”.`);
     } catch (err) {
+      // Se il PDF non è entrato, la scheda vuota non serve.
+      if (sourceId) await send('/api/sources', 'DELETE', { id: sourceId }).catch(() => {});
       setError(err instanceof Error ? err.message : 'Creazione non riuscita.');
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 sm:p-5">
-      <h2 className="text-base font-bold text-[#0B1B3D] sm:col-span-2">Nuovo documento</h2>
+      <div className="flex items-start justify-between gap-3 sm:col-span-2">
+        <div>
+          <h2 className="text-base font-bold text-[#0B1B3D]">Nuovo documento</h2>
+          <p className="text-sm text-slate-600">Carica un PDF dal computer: entra come bozza da revisionare.</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Chiudi" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+      </div>
       <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Titolo
         <input name="title" required maxLength={200} placeholder="Es. Competition Rules & Interpretation" className={input} />
       </label>
       <label className="text-sm font-semibold text-slate-700">Ente
-        <select name="body" required defaultValue="WT" className={input}>
+        <select name="body" required defaultValue="FITA" className={input}>
           {Object.entries(BODIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
@@ -509,99 +553,22 @@ function NewSourceForm({ onDone, onClose }: { onDone: (text: string) => Promise<
           {Object.entries(DISCIPLINES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Pagina ufficiale (facoltativa)
-        <input name="officialUrl" type="url" placeholder="https://www.worldtaekwondo.org/…" className={input} />
+      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">File PDF (max 50 MB)
+        <input name="file" type="file" accept="application/pdf,.pdf" required className={input} />
       </label>
-      {error && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">{error}</p>}
-      <div className="flex gap-2 sm:col-span-2">
-        <button type="submit" disabled={busy} className={primary}>{busy ? 'Creazione…' : 'Crea documento'}</button>
-        <button type="button" onClick={onClose} className={secondary}>Annulla</button>
-      </div>
-    </form>
-  );
-}
-
-function ImportForm({ source, onDone }: { source: Source; onDone: (text: string) => Promise<void> }) {
-  const [mode, setMode] = useState<'upload' | 'link'>('upload');
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const common = {
-      sourceId: source.id,
-      versionLabel: data.get('versionLabel'),
-      effectiveDate: data.get('effectiveDate') || null,
-      notes: data.get('notes') || '',
-    };
-    setError('');
-    try {
-      let result: { pageCount?: number; emptyPages?: number } | null;
-      if (mode === 'upload') {
-        const file = data.get('file');
-        if (!(file instanceof File) || file.size === 0) throw new Error('Seleziona un PDF.');
-        if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('Il file deve essere un PDF.');
-        // 1. Il server autorizza il caricamento; 2. il browser carica il PDF su Supabase; 3. il server lo elabora.
-        setBusy('Caricamento del PDF…');
-        const ticket = await send('/api/sources/upload', 'POST', { size: file.size }) as { uploadUrl: string; pathname: string };
-        const upload = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: file });
-        if (!upload.ok) throw new Error('Caricamento del PDF non riuscito.');
-        setBusy('Lettura del testo…');
-        result = await send('/api/sources/versions', 'POST', {
-          ...common, mode: 'upload', pathname: ticket.pathname, fileName: file.name, originalUrl: data.get('originalUrl') || null,
-        }) as typeof result;
-      } else {
-        setBusy('Download dal sito ufficiale…');
-        result = await send('/api/sources/versions', 'POST', { ...common, mode: 'link', url: data.get('url') }) as typeof result;
-      }
-      const empty = result?.emptyPages ? ` (${result.emptyPages} pagine senza testo)` : '';
-      await onDone(`Bozza importata: ${result?.pageCount === 1 ? '1 pagina' : `${result?.pageCount ?? '?'} pagine`}${empty}. Controllala e approvala per pubblicarla.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Importazione non riuscita.');
-    } finally {
-      setBusy('');
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
-      <fieldset className="flex flex-wrap gap-2 sm:col-span-2">
-        <legend className="mb-1 text-sm font-semibold text-slate-700">Da dove arriva il PDF?</legend>
-        <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">
-          <input type="radio" checked={mode === 'upload'} onChange={() => setMode('upload')} /> Dal computer
-        </label>
-        <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">
-          <input type="radio" checked={mode === 'link'} onChange={() => setMode('link')} /> Da un link ufficiale
-        </label>
-      </fieldset>
-      {mode === 'upload' ? (
-        <>
-          <label className="text-sm font-semibold text-slate-700 sm:col-span-2">File PDF (max 50 MB)
-            <input name="file" type="file" accept="application/pdf,.pdf" required className={input} />
-          </label>
-          <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Link all’originale (facoltativo)
-            <input name="originalUrl" type="url" placeholder="https://…" className={input} />
-          </label>
-        </>
-      ) : (
-        <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Link al PDF
-          <input name="url" type="url" required placeholder="https://www.worldtaekwondo.org/…/regolamento.pdf" className={input} />
-          <span className="mt-1 block text-xs font-normal text-slate-500">Il server scarica il file una sola volta. Se il sito non lo permette, scaricalo e usa “Dal computer”.</span>
-        </label>
-      )}
       <label className="text-sm font-semibold text-slate-700">Versione
-        <input name="versionLabel" required maxLength={120} placeholder="Es. Edizione giugno 2026" className={input} />
+        <input name="versionLabel" required maxLength={120} placeholder="Es. Edizione 2026" className={input} />
       </label>
       <label className="text-sm font-semibold text-slate-700">In vigore dal (facoltativo)
         <input name="effectiveDate" type="date" className={input} />
       </label>
-      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Note (facoltative)
-        <textarea name="notes" maxLength={1000} rows={2} placeholder="Es. Principali modifiche rispetto alla versione precedente" className={input} />
+      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Pagina ufficiale (facoltativa)
+        <input name="officialUrl" type="url" placeholder="https://www.taekwondoitalia.it/…" className={input} />
       </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">{error}</p>}
-      <div className="sm:col-span-2">
-        <button type="submit" disabled={Boolean(busy)} className={primary}>{busy || 'Importa come bozza'}</button>
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="submit" disabled={Boolean(busy)} className={primary}>{busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {busy}</> : 'Crea la bozza'}</button>
+        <button type="button" onClick={onClose} className={secondary}>Annulla</button>
       </div>
     </form>
   );
