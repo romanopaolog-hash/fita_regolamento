@@ -89,7 +89,7 @@ export function VideoDialog({
       className="fixed inset-0 m-auto max-h-[95dvh] w-[calc(100%-2rem)] max-w-2xl overscroll-contain rounded-xl bg-white text-slate-800 shadow-2xl backdrop:bg-slate-950/80"
     >
       <header className="flex items-center justify-between gap-2 bg-[#0B1B3D] px-3 py-1 text-white">
-        <h3 id={titleId} className="min-w-0 break-words text-sm font-bold">{title}</h3>
+        <h3 id={titleId} className="min-w-0 break-words text-sm font-semibold">{title}</h3>
         <button type="button" autoFocus onClick={onClose} aria-label="Chiudi video" className="grid min-h-11 min-w-11 shrink-0 place-items-center">
           <X className="h-5 w-5" />
         </button>
@@ -113,7 +113,7 @@ export function VideoDialog({
 
 export function PlayVideoButton({ title, onClick }: { title: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`Riproduci ${title}`} className="flex aspect-video w-full touch-pan-y items-center justify-center gap-2 bg-slate-900 px-3 text-sm font-bold text-white hover:bg-slate-800">
+    <button type="button" onClick={onClick} aria-label={`Riproduci ${title}`} className="flex aspect-video w-full touch-pan-y items-center justify-center gap-2 bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800">
       <Play className="h-4 w-4 fill-current" /> Riproduci video
     </button>
   );

@@ -31,8 +31,8 @@ const STATUS: Record<Status, { label: string; className: string }> = {
 };
 
 const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-800';
-const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60';
-const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60';
+const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
 const formatDate = (value: string | null) =>
   value ? new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -99,8 +99,8 @@ export default function SourcesCenter() {
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fonti</p>
-            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Documenti ufficiali</h1>
+            <p className="text-xs font-semibold text-slate-500">Fonti</p>
+            <h1 className="mt-1 text-2xl font-medium text-[#0B1B3D]">Documenti ufficiali</h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">I regolamenti originali in PDF, con la versione in vigore e lo storico delle precedenti. In caso di dubbio fa fede il testo pubblicato dall’ente.</p>
           </div>
           <Link href="/" className={primary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Torna al portale</Link>
@@ -111,7 +111,7 @@ export default function SourcesCenter() {
 
         {isAdmin && (
           <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-6">
-            <h2 className="text-lg font-bold text-[#0B1B3D]">Gestione (admin)</h2>
+            <h2 className="text-lg font-semibold text-[#0B1B3D]">Gestione (admin)</h2>
             <p className="text-sm text-slate-700">
               Crea un documento, poi importa i suoi PDF come bozze. Una bozza diventa visibile a tutti solo quando la approvi; la versione in vigore precedente passa allo storico.
               {drafts > 0 && <strong> Bozze da revisionare: {drafts}.</strong>}
@@ -167,8 +167,8 @@ function SourceCard({ source, isAdmin, onDone, onError }: {
     <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{BODIES[source.body] ?? source.body} · {DISCIPLINES[source.discipline] ?? source.discipline}</p>
-          <h2 className="text-lg font-bold text-[#0B1B3D]">{source.title}</h2>
+          <p className="text-xs font-semibold text-slate-500">{BODIES[source.body] ?? source.body} · {DISCIPLINES[source.discipline] ?? source.discipline}</p>
+          <h2 className="text-lg font-semibold text-[#0B1B3D]">{source.title}</h2>
         </div>
         {source.officialUrl && (
           <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 underline">
@@ -212,9 +212,9 @@ function VersionRow({ version }: { version: Version }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
           {version.versionLabel}
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${status.className}`}>{status.label}</span>
         </p>
         <p className="text-xs text-slate-600">
           {version.effectiveDate ? `In vigore dal ${formatDate(version.effectiveDate)} · ` : ''}

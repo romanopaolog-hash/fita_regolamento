@@ -54,7 +54,7 @@ export default function ChatArchive() {
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="font-bold text-[#0B1B3D]">Domande e risposte (anonime)</h2>
+      <h2 className="font-semibold text-[#0B1B3D]">Domande e risposte (anonime)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Tutte le domande fatte all’assistente, senza il nome di chi le ha scritte e con il solo giorno. Utili per capire cosa non è chiaro o quali documenti mancano: guarda soprattutto quelle <strong>non trovate</strong>. Si cancellano da sole dopo 180 giorni.
       </p>
@@ -66,7 +66,7 @@ export default function ChatArchive() {
           <option value="ricerca">Solo ricerca</option>
         </select>
         <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Cerca nelle domande…" aria-label="Cerca nelle domande" className="min-h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm" />
-        <button type="submit" className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Cerca</button>
+        <button type="submit" className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cerca</button>
       </form>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {page && <p className="mt-2 text-xs text-slate-500">{page.total} domande{outcome || applied ? ' con questi filtri' : ''}.</p>}
@@ -75,7 +75,7 @@ export default function ChatArchive() {
           <li key={entry.id} className="rounded-lg border border-slate-200 p-3 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="font-semibold text-slate-800">{entry.question}</p>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[entry.outcome]}`}>{LABEL[entry.outcome]}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${BADGE[entry.outcome]}`}>{LABEL[entry.outcome]}</span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
               {new Date(`${entry.day}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -96,7 +96,7 @@ export default function ChatArchive() {
       </ul>
       {page?.items.length === 0 && <p className="mt-2 text-sm text-slate-600">Nessuna domanda.</p>}
       {page?.nextOffset != null && (
-        <button type="button" onClick={async () => apply(await fetchPage(outcome, applied, page.nextOffset!), true)} className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
+        <button type="button" onClick={async () => apply(await fetchPage(outcome, applied, page.nextOffset!), true)} className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
           Mostra altre
         </button>
       )}

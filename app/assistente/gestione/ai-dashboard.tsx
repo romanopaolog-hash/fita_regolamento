@@ -77,15 +77,15 @@ export default function AiDashboard() {
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className={`${card} flex flex-wrap items-start justify-between gap-3`}>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Admin</p>
-            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Assistente AI: consumi e stato</h1>
+            <p className="text-xs font-semibold text-slate-500">Admin</p>
+            <h1 className="mt-1 text-2xl font-medium text-[#0B1B3D]">Assistente AI: consumi e stato</h1>
             <p className="mt-1 text-sm text-slate-600">Giornata di riferimento in ora UTC: la quota gratuita di Cloudflare si azzera ogni notte alle 01:00 italiane (02:00 con l’ora legale).</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
+            <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> Aggiorna
             </button>
-            <Link href="/assistente" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
+            <Link href="/assistente" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-semibold text-white hover:bg-slate-800">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Assistente
             </Link>
           </div>
@@ -98,21 +98,21 @@ export default function AiDashboard() {
           <>
             <section className="grid gap-3 sm:grid-cols-3">
               <div className={card}>
-                <p className="text-xs font-bold uppercase text-slate-500">AI in uso ora</p>
-                <p className="mt-1 text-lg font-black text-[#0B1B3D]">{PROVIDER_LABEL[stats.today.activeProvider]}</p>
+                <p className="text-xs font-semibold text-slate-500">AI in uso ora</p>
+                <p className="mt-1 text-lg font-semibold text-[#0B1B3D]">{PROVIDER_LABEL[stats.today.activeProvider]}</p>
                 <p className="mt-1 text-xs text-slate-600">Risposte: {stats.configuration.models.cloudflareChat}. Riserva: {stats.configuration.groq ? stats.configuration.models.groqChat : 'non configurata'}.</p>
               </div>
               <div className={card}>
-                <p className="text-xs font-bold uppercase text-slate-500">Quota Cloudflare di oggi</p>
-                <p className="mt-1 text-lg font-black text-[#0B1B3D]">{stats.today.cloudflareNeuronsRemaining.toLocaleString('it-IT')} neuroni rimasti</p>
+                <p className="text-xs font-semibold text-slate-500">Quota Cloudflare di oggi</p>
+                <p className="mt-1 text-lg font-semibold text-[#0B1B3D]">{stats.today.cloudflareNeuronsRemaining.toLocaleString('it-IT')} neuroni rimasti</p>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usedPercent} aria-label="Quota usata">
                   <div className={`h-full ${usedPercent > 85 ? 'bg-red-600' : usedPercent > 60 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${usedPercent}%` }} />
                 </div>
                 <p className="mt-1 text-xs text-slate-600">Usati {stats.today.cloudflareNeuronsUsed.toLocaleString('it-IT')} su {stats.limits.cloudflareDailyNeurons.toLocaleString('it-IT')} ({usedPercent}%).</p>
               </div>
               <div className={card}>
-                <p className="text-xs font-bold uppercase text-slate-500">Domande ancora possibili oggi</p>
-                <p className="mt-1 text-lg font-black text-[#0B1B3D]">{stats.today.estimatedQuestionsRemaining ?? '—'}</p>
+                <p className="text-xs font-semibold text-slate-500">Domande ancora possibili oggi</p>
+                <p className="mt-1 text-lg font-semibold text-[#0B1B3D]">{stats.today.estimatedQuestionsRemaining ?? '—'}</p>
                 <p className="mt-1 text-xs text-slate-600">
                   Stima con Cloudflare: {stats.today.neuronsPerQuestion ? `circa ${stats.today.neuronsPerQuestion} neuroni per domanda` : 'servono alcune domande per calcolarla'}. Poi si passa a Groq, se configurato, e infine alla sola ricerca.
                 </p>
@@ -121,18 +121,18 @@ export default function AiDashboard() {
 
             <section className="grid gap-3 sm:grid-cols-2">
               <div className={card}>
-                <h2 className="font-bold text-[#0B1B3D]">Domande di oggi</h2>
+                <h2 className="font-semibold text-[#0B1B3D]">Domande di oggi</h2>
                 <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">
-                  <dt>Totale</dt><dd className="font-bold">{stats.today.questions}</dd>
-                  <dt>Con risposta e fonti</dt><dd className="font-bold">{stats.today.answered}</dd>
-                  <dt>Risposta non trovata</dt><dd className="font-bold">{stats.today.notFound}</dd>
-                  <dt>Solo ricerca (AI esaurita)</dt><dd className="font-bold">{stats.today.searchMode}</dd>
-                  <dt>Utenti al limite giornaliero</dt><dd className="font-bold">{stats.today.limitReached}</dd>
+                  <dt>Totale</dt><dd className="font-semibold">{stats.today.questions}</dd>
+                  <dt>Con risposta e fonti</dt><dd className="font-semibold">{stats.today.answered}</dd>
+                  <dt>Risposta non trovata</dt><dd className="font-semibold">{stats.today.notFound}</dd>
+                  <dt>Solo ricerca (AI esaurita)</dt><dd className="font-semibold">{stats.today.searchMode}</dd>
+                  <dt>Utenti al limite giornaliero</dt><dd className="font-semibold">{stats.today.limitReached}</dd>
                 </dl>
                 <p className="mt-2 text-xs text-slate-500">Limiti per utente: {stats.limits.questionsPerUser} domande e {stats.limits.transcriptionsPerUser} dettature al giorno. Le domande sono nell’archivio anonimo qui sotto.</p>
               </div>
               <div className={card}>
-                <h2 className="font-bold text-[#0B1B3D]">Fornitori</h2>
+                <h2 className="font-semibold text-[#0B1B3D]">Fornitori</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   <li>Cloudflare Workers AI: <strong>{stats.configuration.cloudflare ? 'configurato' : 'non configurato'}</strong></li>
                   <li>Groq (riserva): <strong>{stats.configuration.groq ? 'configurato' : 'non configurato'}</strong>
@@ -146,7 +146,7 @@ export default function AiDashboard() {
             </section>
 
             <section className={card}>
-              <h2 className="font-bold text-[#0B1B3D]">Consumi di oggi per modello</h2>
+              <h2 className="font-semibold text-[#0B1B3D]">Consumi di oggi per modello</h2>
               {stats.models.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nessuna chiamata oggi.</p> : (
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-left text-sm">
@@ -171,7 +171,7 @@ export default function AiDashboard() {
             </section>
 
             <section className={card}>
-              <h2 className="font-bold text-[#0B1B3D]">Ultimi 14 giorni (tabella)</h2>
+              <h2 className="font-semibold text-[#0B1B3D]">Ultimi 14 giorni (tabella)</h2>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs text-slate-500"><tr><th className="py-1 pr-3">Giorno</th><th className="pr-3">Domande</th><th className="pr-3">Risposte</th><th className="pr-3">Non trovate</th><th className="pr-3">Solo ricerca</th><th className="pr-3">Neuroni Cloudflare</th><th className="pr-3">Chiamate Groq</th><th>Dettature</th></tr></thead>
@@ -191,10 +191,10 @@ export default function AiDashboard() {
             <section className={card}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-bold text-[#0B1B3D]">Documenti letti dall’assistente</h2>
+                  <h2 className="font-semibold text-[#0B1B3D]">Documenti letti dall’assistente</h2>
                   <p className="text-sm text-slate-600">Solo le versioni in vigore. Le pagine scansionate (senza testo) non sono leggibili.</p>
                 </div>
-                <button type="button" disabled={busy} onClick={() => reindex()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => reindex()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   {busy ? 'Indicizzazione…' : 'Ricostruisci tutto'}
                 </button>
               </div>
@@ -206,7 +206,7 @@ export default function AiDashboard() {
                         <strong>{item.title}</strong> ({item.versionLabel}): {item.chunks} frammenti da {item.pages - item.emptyPages} pagine con testo su {item.pages}
                         {item.chunks === 0 && <span className="ml-1 font-semibold text-red-700">— non indicizzato</span>}
                       </span>
-                      <button type="button" disabled={busy} onClick={() => reindex(item.versionId)} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold disabled:opacity-50">Ricostruisci</button>
+                      <button type="button" disabled={busy} onClick={() => reindex(item.versionId)} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold disabled:opacity-50">Ricostruisci</button>
                     </li>
                   ))}
                 </ul>
