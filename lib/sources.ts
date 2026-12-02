@@ -128,7 +128,7 @@ export async function deleteSource(sourceId: string) {
 /** Host da cui l'admin può importare un PDF tramite link (configurabile con SOURCE_URL_HOSTS). */
 function allowedHosts() {
   const configured = process.env.SOURCE_URL_HOSTS?.split(',').map(host => host.trim().toLowerCase()).filter(Boolean);
-  return configured?.length ? configured : ['worldtaekwondo.org', 'taekwondoitalia.it'];
+  return configured?.length ? configured : ['worldtaekwondo.org', 'taekwondoitalia.it', 'taekwondocampano.it'];
 }
 
 function hostAllowed(hostname: string) {
@@ -143,7 +143,8 @@ function hostAllowed(hostname: string) {
 export async function fetchSourcePdf(rawUrl: string): Promise<{ bytes: Uint8Array; fileName: string; finalUrl: string }> {
   let url: URL;
   try { url = new URL(rawUrl); } catch { throw new SourceError('Link non valido.'); }
-  const deadline = AbortSignal.timeout(30_000);
+  // Il sito della WT è lento (circa 150 KB/s): 2 minuti bastano per un regolamento di qualche MB.
+  const deadline = AbortSignal.timeout(120_000);
 
   for (let hop = 0; hop < 4; hop++) {
     if (url.protocol !== 'https:' || !hostAllowed(url.hostname)) {
@@ -152,7 +153,7 @@ export async function fetchSourcePdf(rawUrl: string): Promise<{ bytes: Uint8Arra
     const response = await fetch(url, {
       redirect: 'manual',
       signal: deadline,
-      headers: { Accept: 'application/pdf', 'User-Agent': 'fita-regolamento (importazione manuale di un admin)' },
+      headers: { Accept: 'application/pdf', 'User-Agent': 'Portale arbitri FITA (importazione su richiesta di un admin)' },
     }).catch(() => { throw new SourceError('Il sito di origine non risponde. Scarica il PDF e caricalo dal computer.', 502); });
 
     if (response.status >= 300 && response.status < 400) {
@@ -171,7 +172,9 @@ export async function fetchSourcePdf(rawUrl: string): Promise<{ bytes: Uint8Arra
     let size = 0;
     const reader = response.body.getReader();
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(() => {
+        throw new SourceError('Il sito di origine è troppo lento: download interrotto dopo 2 minuti. Riprova più tardi o carica il PDF dal computer.', 504);
+      });
       if (done) break;
       size += value.byteLength;
       if (size > MAX_SOURCE_SIZE) { await reader.cancel(); throw new SourceError('Il PDF supera i 50 MB.', 413); }
