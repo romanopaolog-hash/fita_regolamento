@@ -2641,7 +2641,7 @@ export default function FitaTaekwondoApp() {
                   ) : (
                     <div className={isWideLayout ? 'grid grid-cols-[minmax(260px,320px)_minmax(0,1fr)] items-start gap-6' : ''}>
                     {isWideLayout && (
-                      <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+                      <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
                         {filteredSubsections.map((sub, index) => {
                           const isCurrent = sub.id === readerSubsection?.id;
                           const isFavItem = favorites.includes(sub.id);
