@@ -62,6 +62,7 @@ function getArticleSubtitle(article: { description?: string }) {
 
 import InstallAppButton from './install-app-button';
 import { ArchivePicker, OfficialDocumentCard, useOfficialSources } from './official-sources-panel';
+import AssistantPanel from './assistente/assistant-chat';
 import { ARTICLE_REPORT_MAX_LENGTH } from '../lib/article-report';
 import { uploadArticleMedia } from '../lib/article-media';
 import { getSectionTabs, hasSectionTab, SECTION_TAB_TYPES, type SectionTab, type SectionTabKind } from '../lib/section-tabs';
@@ -545,13 +546,14 @@ export default function FitaTaekwondoApp() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [articleSort, setArticleSort] = useState<'custom' | 'title-asc' | 'title-desc' | 'date-asc' | 'date-desc' | 'favorites-first'>('custom');
-  const [prioritizeSuggested, setPrioritizeSuggested] = useState(true);
+  const [prioritizeSuggested, setPrioritizeSuggested] = useState(false);
   const [bulkImportReviewItems, setBulkImportReviewItems] = useState<Array<{ sourceIndex: number; article: { title: string }; matches: Array<{ title: string; section: string; score: number }> }> | null>(null);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState<string>('Tutti');
 
   const [activeSectionId, setActiveSectionId] = useState('home');
   const [selectedTabId, setSelectedTabId] = useState('rules');
   const [managedSectionId, setManagedSectionId] = useState<string | null>(null);
+  const [sectionTitleDraft, setSectionTitleDraft] = useState('');
   const [tabDraft, setTabDraft] = useState<{ id?: string; title: string; kind: SectionTabKind } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -579,11 +581,15 @@ export default function FitaTaekwondoApp() {
   // Documenti ufficiali: archivio per gli admin, solo quelli pubblicati per gli utenti.
   const officialSources = useOfficialSources();
   const [archivePickerOpen, setArchivePickerOpen] = useState(false);
-  const isWideLayout = useSyncExternalStore(
-    onChange => { const query = window.matchMedia('(min-width: 1024px)'); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); },
-    () => window.matchMedia('(min-width: 1024px)').matches,
-    () => false,
-  );
+  // Assistente AI nella stessa pagina: resta montato dopo la prima apertura, così la conversazione non si perde.
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantMounted, setAssistantMounted] = useState(false);
+  const [assistantDrag, setAssistantDrag] = useState<number | null>(null);
+  const openAssistant = () => { setAssistantMounted(true); setAssistantOpen(true); };
+  const isWideScreen = useMediaQuery('(min-width: 1024px)');
+  const isExtraWideScreen = useMediaQuery('(min-width: 1440px)');
+  // Con l'assistente aperto su computer il portale si stringe: due colonne solo se resta spazio.
+  const isWideLayout = isWideScreen && (!assistantOpen || isExtraWideScreen);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationSeenAt, setNotificationSeenAt] = useState(0);
   const [dismissedNoticeIds, setDismissedNoticeIds] = useState<string[]>([]);
@@ -1739,6 +1745,32 @@ export default function FitaTaekwondoApp() {
     openLinkedArticle(articleId);
   }, [isSectionsLoaded, isAccountAdmin, sections]);
 
+  useEffect(() => {
+    if (!isSectionsLoaded) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('assistente') !== '1') return;
+    url.searchParams.delete('assistente');
+    window.history.replaceState(window.history.state, '', url);
+    openAssistant();
+  }, [isSectionsLoaded]);
+
+  useEffect(() => {
+    if (!assistantOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setAssistantOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [assistantOpen]);
+
+  /** Fonte dell'assistente: apre l'articolo nel portale; su telefono il foglio si abbassa per mostrarlo. */
+  const openArticleFromAssistant = (articleId: string) => {
+    if (!displayedSections.some(section => section.subsections.some(article => article.id === articleId))) {
+      showToast('L’articolo non è più disponibile.');
+      return;
+    }
+    openLinkedArticle(articleId);
+    if (!window.matchMedia('(min-width: 768px)').matches) setAssistantOpen(false);
+  };
+
   const submitArticleReport = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!reportArticle || reportSending) return;
@@ -2136,7 +2168,7 @@ export default function FitaTaekwondoApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-800 font-sans flex flex-col justify-between pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className={`min-h-screen bg-[#F4F6F9] text-slate-800 font-sans flex flex-col justify-between pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 md:transition-[padding] md:duration-300 ${assistantOpen ? 'md:pr-[420px]' : ''}`}>
       
       {/* Toast Notifiche */}
       <AnimatePresence>
@@ -2145,7 +2177,7 @@ export default function FitaTaekwondoApp() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed top-4 right-4 sm:top-24 sm:right-6 z-50 bg-[#0B1B3D] text-white px-4 py-2.5 rounded-lg shadow-2xl text-xs font-semibold flex items-center gap-2 border-l-4 border-[#A60F2D]"
+            className="fixed top-4 right-4 sm:top-24 sm:right-6 z-[70] bg-[#0B1B3D] text-white px-4 py-2.5 rounded-lg shadow-2xl text-xs font-semibold flex items-center gap-2 border-l-4 border-[#A60F2D]"
           >
             <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
             <span>{toastMessage}</span>
@@ -2471,16 +2503,24 @@ export default function FitaTaekwondoApp() {
                   <h2 className="text-lg sm:text-2xl font-black text-[#0B1B3D]">{currentSection.title}</h2>
                   <p className="text-xs text-slate-500">{currentSection.subtitle}</p>
                   {isAccountAdmin && adminMode && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setSectionRename({ sectionId: currentSection.id, name: currentSection.title })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#0B1B3D]">
-                        <Edit3 className="h-3.5 w-3.5" /> Rinomina sezione
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); setSectionTitleDraft(currentSection.title); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B1B3D] hover:bg-slate-50">
+                        <Settings className="h-3.5 w-3.5" aria-hidden="true" /> Modifica sezione
                       </button>
-                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); }} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100">
-                        <Settings className="h-3.5 w-3.5" /> Gestisci sottosezioni
-                      </button>
-                      <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100">
-                        {(currentSection as any).hidden ? 'Riattiva sezione per gli utenti' : 'Nascondi temporaneamente la sezione agli utenti'}
-                      </button>
+                      {(currentSection as any).hidden ? (
+                        <>
+                          <span className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 text-xs font-bold text-amber-900">
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascosta agli utenti
+                          </span>
+                          <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-xs font-bold text-white hover:bg-[#13285a]">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Mostra agli utenti
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascondi agli utenti
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2604,7 +2644,7 @@ export default function FitaTaekwondoApp() {
                       Nessun articolo trovato.
                     </div>
                   ) : (
-                    <div className="lg:grid lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] lg:items-start lg:gap-6">
+                    <div className={isWideLayout ? 'grid grid-cols-[minmax(260px,320px)_minmax(0,1fr)] items-start gap-6' : ''}>
                     {isWideLayout && (
                       <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
                         {filteredSubsections.map((sub, index) => {
@@ -2618,8 +2658,13 @@ export default function FitaTaekwondoApp() {
                               className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${isCurrent ? 'bg-slate-100 font-semibold text-[#0B1B3D] shadow-[inset_2px_0_0_#A60F2D]' : 'text-slate-700 hover:bg-slate-50'} ${(sub as any).hidden === true ? 'opacity-60' : ''}`}>
                               <span className={`w-6 shrink-0 pt-px font-mono text-xs tabular-nums ${isCurrent ? 'text-[#A60F2D]' : 'text-slate-500'}`}>{String(index + 1).padStart(2, '0')}</span>
                               <span className="min-w-0 flex-1 break-words">{sub.title}</span>
-                              {(sub as any).suggested === true && <span className="mt-0.5 shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-violet-800">Suggerito</span>}
-                              {isFavItem && <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" aria-label="Preferito" />}
+                              <span className="mt-0.5 flex shrink-0 items-center gap-1.5">
+                                {(sub as any).suggested === true && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-violet-800">Suggerito</span>}
+                                {/* posto fisso per la stella: il badge non si sposta quando l'articolo diventa preferito */}
+                                <span className="flex h-3.5 w-3.5 items-center justify-center">
+                                  {isFavItem && <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" aria-label="Preferito" />}
+                                </span>
+                              </span>
                             </button>
                             </React.Fragment>
                           );
@@ -3371,7 +3416,7 @@ export default function FitaTaekwondoApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       {user && (
-        <a href="/assistente" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className="group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0B1B3D] py-2 pl-2 pr-4 text-white shadow-lg shadow-slate-900/30 transition hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
+        <button type="button" onClick={openAssistant} aria-expanded={assistantOpen} aria-controls="assistant-panel" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className={`${assistantOpen ? 'hidden' : 'inline-flex'} group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 items-center gap-2.5 rounded-full border border-white/15 bg-[#0B1B3D] py-2 pl-2 pr-4 text-white shadow-lg shadow-slate-900/30 transition hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6`}>
           <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1B3D] ring-2 ring-[#A60F2D]/70">
             <BotMessageSquare className="h-5 w-5" aria-hidden="true" />
             <Sparkles className="absolute -right-1 -top-1 h-4 w-4 fill-amber-300 text-amber-400" aria-hidden="true" />
@@ -3380,7 +3425,22 @@ export default function FitaTaekwondoApp() {
             <span className="text-sm font-black">Assistente AI</span>
             <span className="text-[11px] font-semibold text-slate-300">Chiedi sui regolamenti</span>
           </span>
-        </a>
+        </button>
+      )}
+      {user && assistantMounted && (
+        <>
+          <div aria-hidden="true" onClick={() => setAssistantOpen(false)} className={`fixed inset-0 z-[55] bg-slate-950/40 transition-opacity duration-300 md:hidden ${assistantOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
+          <aside
+            id="assistant-panel"
+            aria-label="Assistente AI"
+            aria-hidden={!assistantOpen}
+            inert={!assistantOpen}
+            style={assistantDrag !== null ? { transform: `translateY(${assistantDrag}px)`, transition: 'none' } : undefined}
+            className={`fixed inset-x-0 bottom-0 z-[56] flex h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-[#F4F6F9] shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none md:inset-x-auto md:top-0 md:right-0 md:h-dvh md:w-[420px] md:rounded-none md:border-l md:border-slate-200 ${assistantOpen ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
+          >
+            <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} onOpenArticle={openArticleFromAssistant} onDrag={setAssistantDrag} />
+          </aside>
+        </>
       )}
       <nav aria-label="Navigazione principale" className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0B1B3D] text-slate-300 border-t border-slate-800 z-40 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-stretch shadow-2xl">
         <button
@@ -3670,11 +3730,24 @@ export default function FitaTaekwondoApp() {
           <section role="dialog" aria-modal="true" aria-labelledby="section-tabs-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
             <header className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 id="section-tabs-title" className="text-lg font-bold text-[#0B1B3D]">Gestisci sottosezioni</h2>
+                <h2 id="section-tabs-title" className="text-lg font-bold text-[#0B1B3D]">Modifica sezione</h2>
                 <p className="text-xs text-slate-500">{managedSection.title}</p>
               </div>
               <button type="button" autoFocus onClick={() => setManagedSectionId(null)} aria-label="Chiudi" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </header>
+            <form className="mb-5 flex items-end gap-2" onSubmit={event => {
+              event.preventDefault();
+              const name = sectionTitleDraft.trim();
+              if (!name || name === managedSection.title) return;
+              setSections(previous => previous.map(item => item.id === managedSection.id ? { ...item, title: name, shortTitle: name } : item));
+              showToast('Nome aggiornato.');
+            }}>
+              <label className="block min-w-0 flex-1 text-sm font-semibold text-slate-700">Nome della sezione
+                <input required maxLength={80} value={sectionTitleDraft} onChange={event => setSectionTitleDraft(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800" />
+              </label>
+              <button type="submit" disabled={!sectionTitleDraft.trim() || sectionTitleDraft.trim() === managedSection.title} className="min-h-11 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white disabled:opacity-40">Salva</button>
+            </form>
+            <h3 className="mb-2 text-sm font-bold text-[#0B1B3D]">Sottosezioni</h3>
             <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
               {getSectionTabs(managedSection).map(tab => (
                 <li key={tab.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -3798,5 +3871,14 @@ function HiddenDivider() {
       <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascosti agli utenti
       <span className="h-px flex-1 bg-slate-300" />
     </div>
+  );
+}
+
+/** true quando la finestra soddisfa la media query (false durante il rendering sul server). */
+function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    onChange => { const list = window.matchMedia(query); list.addEventListener('change', onChange); return () => list.removeEventListener('change', onChange); },
+    () => window.matchMedia(query).matches,
+    () => false,
   );
 }
