@@ -65,7 +65,7 @@ export function RegistrationForm({ embedded = false, google = false }: { embedde
 
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm">
-      <h2 className="text-xl font-semibold text-[#0B1B3D]">{google ? 'Completa il profilo' : 'Crea un account'}</h2>
+      <h2 className="text-xl font-bold text-[#0B1B3D]">{google ? 'Completa il profilo' : 'Crea un account'}</h2>
       {google
         ? <p className="text-xs text-slate-600">Accesso con Google come <strong>{suggested?.email}</strong>. Mancano solo questi dati.</p>
         : <><GoogleButton label="Registrati con Google" /><p className="text-center text-xs text-slate-500">oppure con email e password</p></>}
@@ -111,7 +111,7 @@ export function RegistrationForm({ embedded = false, google = false }: { embedde
         </span>
       </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-      <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-[#0B1B3D] px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Salvataggio…' : google ? 'Salva e continua' : 'Crea account'}</button>
+      <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Salvataggio…' : google ? 'Salva e continua' : 'Crea account'}</button>
       {!embedded && !google && <p className="text-center text-xs text-slate-600">Hai già un account? <Link className="font-semibold text-blue-700 underline" href="/sign-in">Accedi</Link></p>}
     </form>
   );

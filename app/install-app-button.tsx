@@ -64,15 +64,15 @@ export default function InstallAppButton() {
   if (installed) return null;
   return (
     <>
-      <button type="button" onClick={() => void install()} aria-label="Installa l’app" title="Installa l’app" className="fita-install-web-only inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white/60 md:h-9 md:w-auto md:border md:border-white/15 md:px-3">
+      <button type="button" onClick={() => void install()} aria-label="Installa l’app" title="Installa l’app" className="fita-install-web-only inline-flex min-h-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-blue-200 px-1.5 text-[10px] font-bold leading-tight sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs bg-blue-50 text-blue-800 transition-colors hover:bg-blue-100 hover:text-[#0B1B3D] focus-visible:outline-2 focus-visible:outline-blue-600">
         <Download className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden xl:inline">Installa app</span>
+        <span>Download app</span>
       </button>
       {showHelp && createPortal(
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4">
           <section role="dialog" aria-modal="true" aria-label="Come installare FITA Regolamento" onKeyDown={event => { if (event.key === 'Escape') setShowHelp(false); }} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-[#0B1B3D]">Installa FITA Regolamento</h2>
+              <h2 className="text-lg font-bold text-[#0B1B3D]">Installa FITA Regolamento</h2>
               <button autoFocus type="button" onClick={() => setShowHelp(false)} aria-label="Chiudi le istruzioni" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
             {isAppleMobile ? (
