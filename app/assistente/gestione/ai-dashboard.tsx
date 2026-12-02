@@ -54,7 +54,17 @@ export default function AiDashboard() {
     return () => { active = false; };
   }, [isLoaded, user, apply]);
 
-  const refresh = async () => apply(await fetchStats());
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const refresh = async () => {
+    setRefreshing(true);
+    // Il giro dell'icona dura almeno mezzo secondo, così si vede che i dati sono stati riletti.
+    const [result] = await Promise.all([fetchStats(), new Promise(resolve => setTimeout(resolve, 500))]);
+    apply(result);
+    if (!('error' in result)) setUpdatedAt(new Date());
+    setRefreshing(false);
+  };
+  useEffect(() => { if (stats && !updatedAt) setUpdatedAt(new Date()); }, [stats, updatedAt]);
 
   const reindex = async (versionId?: string) => {
     setBusy(true);
@@ -81,9 +91,14 @@ export default function AiDashboard() {
             <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Assistente AI: consumi e stato</h1>
             <p className="mt-1 text-sm text-slate-600">Giornata di riferimento in ora UTC: la quota gratuita di Cloudflare si azzera ogni notte alle 01:00 italiane (02:00 con l’ora legale).</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
-              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Aggiorna
+          <div className="flex flex-wrap items-center gap-2">
+            {updatedAt && (
+              <span role="status" className="text-xs text-slate-500">
+                {refreshing ? 'Aggiornamento…' : `Aggiornato alle ${updatedAt.toLocaleTimeString('it-IT')}`}
+              </span>
+            )}
+            <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70">
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /> {refreshing ? 'Aggiorno…' : 'Aggiorna'}
             </button>
             <Link href="/assistente" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Assistente

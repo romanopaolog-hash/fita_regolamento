@@ -2198,10 +2198,10 @@ export default function FitaTaekwondoApp() {
             </div>
 
             {isAccountAdmin && (
-              <button type="button" role="switch" aria-checked={adminMode} aria-label="Modalità admin" onClick={() => setAdminMode(mode => !mode)} className="relative grid w-[140px] grid-cols-2 rounded-lg bg-[#0B1B3D] p-1 text-xs font-semibold md:hidden">
-                <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md shadow-sm transition-[translate,background-color] duration-300 ease-out motion-reduce:transition-none ${adminMode ? 'translate-x-full bg-amber-400' : 'translate-x-0 bg-blue-600'}`} />
-                <span className={`relative flex h-9 items-center justify-center transition-colors duration-300 ${!adminMode ? 'text-white' : 'text-slate-300'}`}>Utente</span>
-                <span className={`relative flex h-9 items-center justify-center transition-colors duration-300 ${adminMode ? 'text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</span>
+              <button type="button" role="switch" aria-checked={adminMode} aria-label="Modalità admin" onClick={() => setAdminMode(mode => !mode)} className="relative grid w-[112px] shrink-0 grid-cols-2 rounded-lg bg-[#0B1B3D] p-0.5 text-[11px] font-semibold md:hidden">
+                <span aria-hidden="true" className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md shadow-sm transition-[translate,background-color] duration-300 ease-out motion-reduce:transition-none ${adminMode ? 'translate-x-full bg-amber-400' : 'translate-x-0 bg-blue-600'}`} />
+                <span className={`relative flex h-7 items-center justify-center transition-colors duration-300 ${!adminMode ? 'text-white' : 'text-slate-300'}`}>Utente</span>
+                <span className={`relative flex h-7 items-center justify-center transition-colors duration-300 ${adminMode ? 'text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</span>
               </button>
             )}
 
@@ -2600,20 +2600,26 @@ export default function FitaTaekwondoApp() {
                         {filteredSubsections.map((sub, index) => {
                           const isCurrent = sub.id === readerSubsection?.id;
                           const isFavItem = favorites.includes(sub.id);
+                          const startsHidden = (sub as any).hidden === true && (index === 0 || (filteredSubsections[index - 1] as any).hidden !== true);
                           return (
-                            <button key={sub.id} type="button" onClick={() => setReaderArticleId(sub.id)} aria-current={isCurrent ? 'true' : undefined}
+                            <React.Fragment key={sub.id}>
+                            {startsHidden && <HiddenDivider />}
+                            <button type="button" onClick={() => setReaderArticleId(sub.id)} aria-current={isCurrent ? 'true' : undefined}
                               className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${isCurrent ? 'bg-slate-100 font-semibold text-[#0B1B3D] shadow-[inset_2px_0_0_#A60F2D]' : 'text-slate-700 hover:bg-slate-50'} ${(sub as any).hidden === true ? 'opacity-60' : ''}`}>
                               <span className={`w-6 shrink-0 pt-px font-mono text-xs tabular-nums ${isCurrent ? 'text-[#A60F2D]' : 'text-slate-500'}`}>{String(index + 1).padStart(2, '0')}</span>
                               <span className="min-w-0 flex-1 break-words">{sub.title}</span>
+                              {(sub as any).suggested === true && <span className="mt-0.5 shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-violet-800">Suggerito</span>}
                               {isFavItem && <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" aria-label="Preferito" />}
                             </button>
+                            </React.Fragment>
                           );
                         })}
                       </nav>
                     )}
                     <div className="min-w-0 space-y-3">
-                    {filteredSubsections.map((sub) => {
+                    {filteredSubsections.map((sub, index) => {
                       if (isWideLayout && sub.id !== readerSubsection?.id) return null;
+                      const startsHidden = !isWideLayout && (sub as any).hidden === true && (index === 0 || (filteredSubsections[index - 1] as any).hidden !== true);
                       const isOpen = isWideLayout ? true : (openAccordions[sub.id] ?? false);
                       const subtitle = getArticleSubtitle(sub);
                       const isFav = favorites.includes(sub.id);
@@ -2621,7 +2627,9 @@ export default function FitaTaekwondoApp() {
                       const storedArticleIndex = currentArticles.findIndex(article => article.id === sub.id);
 
                       return (
-                        <div id={`article-${sub.id}`} key={sub.id} className={`rounded-xl border shadow-sm overflow-hidden ${isHiddenForUsers ? 'border-slate-300 bg-slate-100' : 'border-slate-200 bg-white'} ${selectedArticleIds.includes(sub.id) ? 'border-red-300 ring-1 ring-red-200' : ''}`}>
+                        <React.Fragment key={sub.id}>
+                        {startsHidden && <HiddenDivider />}
+                        <div id={`article-${sub.id}`} className={`rounded-xl border shadow-sm overflow-hidden ${isHiddenForUsers ? 'border-slate-300 bg-slate-100' : 'border-slate-200 bg-white'} ${selectedArticleIds.includes(sub.id) ? 'border-red-300 ring-1 ring-red-200' : ''}`}>
                           <div
                             onClick={() => toggleAccordion(sub.id)}
                             className="p-3 sm:p-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 cursor-pointer hover:bg-slate-50 select-none"
@@ -2760,6 +2768,7 @@ export default function FitaTaekwondoApp() {
                             </div>
                           )}
                         </div>
+                        </React.Fragment>
                       );
                     })}
                     </div>
@@ -3730,6 +3739,17 @@ export default function FitaTaekwondoApp() {
         />
       )}
 
+    </div>
+  );
+}
+
+/** Separatore tra gli articoli visibili agli utenti e quelli nascosti (solo admin). */
+function HiddenDivider() {
+  return (
+    <div role="separator" aria-label="Articoli nascosti agli utenti" className="flex items-center gap-2 px-1 pt-3 pb-1 text-[11px] font-semibold text-slate-500">
+      <span className="h-px flex-1 bg-slate-300" />
+      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascosti agli utenti
+      <span className="h-px flex-1 bg-slate-300" />
     </div>
   );
 }
