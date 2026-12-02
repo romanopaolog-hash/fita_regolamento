@@ -165,8 +165,8 @@ export default function ProfileCenter() {
   if (!user) {
     return (
       <main className="mx-auto w-full max-w-xl p-6">
-        <h1 className="text-2xl font-semibold text-[#0B1B3D]">Accedi per gestire il profilo</h1>
-        <Link href="/sign-in" className="mt-4 inline-flex rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-semibold text-white">Accedi</Link>
+        <h1 className="text-2xl font-bold text-[#0B1B3D]">Accedi per gestire il profilo</h1>
+        <Link href="/sign-in" className="mt-4 inline-flex rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-bold text-white">Accedi</Link>
       </main>
     );
   }
@@ -176,18 +176,18 @@ export default function ProfileCenter() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-mono text-xs text-slate-500">Area personale</p>
-            <h1 className="mt-1 text-2xl font-medium text-[#0B1B3D]">Profilo e sicurezza</h1>
+            <p className="text-xs font-bold uppercase tracking-wide text-[#A60F2D]">Area riservata</p>
+            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Profilo e sicurezza</h1>
             <p className="mt-1 break-all text-sm text-slate-600">{user.primaryEmailAddress?.emailAddress}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Torna al regolamento</Link>
-            <button type="button" onClick={logout} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Esci</button>
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Torna al regolamento</Link>
+            <button type="button" onClick={logout} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">Esci</button>
           </div>
         </header>
 
         <section aria-labelledby="fita-region-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <h2 id="fita-region-title" className="text-lg font-semibold text-[#0B1B3D]">Dati FITA</h2>
+          <h2 id="fita-region-title" className="text-lg font-bold text-[#0B1B3D]">Dati FITA</h2>
           <form onSubmit={savePreferences} className="mt-3 space-y-3">
             <div className="w-full max-w-sm">
               <label htmlFor="profile-region" className="mb-1 block text-sm font-semibold text-slate-700">Regione / Comitato</label>
@@ -200,7 +200,7 @@ export default function ProfileCenter() {
               <input type="checkbox" checked={notificationsEnabled} onChange={event => setNotificationsEnabled(event.target.checked)} className="h-4 w-4 accent-[#0B1B3D]" />
               Ricevi le notifiche del portale
             </label>
-            <button type="submit" disabled={isSavingRegion} className="rounded-lg bg-[#0B1B3D] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={isSavingRegion} className="rounded-lg bg-[#0B1B3D] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60">
               {isSavingRegion ? 'Salvataggio…' : 'Salva preferenze'}
             </button>
             {regionMessage && <p role="status" className="text-sm text-slate-600">{regionMessage}</p>}
@@ -209,10 +209,10 @@ export default function ProfileCenter() {
 
         {isAdmin && (
           <section aria-labelledby="admin-tools-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 id="admin-tools-title" className="text-lg font-semibold text-[#0B1B3D]">Strumenti admin</h2>
+            <h2 id="admin-tools-title" className="text-lg font-bold text-[#0B1B3D]">Strumenti admin</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link href="/fonti" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Gestisci i regolamenti ufficiali</Link>
-              <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Assistente AI: consumi e domande</Link>
+              <Link href="/fonti" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Gestisci i regolamenti ufficiali</Link>
+              <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Assistente AI: consumi e domande</Link>
             </div>
           </section>
         )}
@@ -222,13 +222,13 @@ export default function ProfileCenter() {
           <section aria-labelledby="user-management-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 id="user-management-title" className="text-lg font-semibold text-[#0B1B3D]">Gestione utenti</h2>
+                <h2 id="user-management-title" className="text-lg font-bold text-[#0B1B3D]">Gestione utenti</h2>
                 <p className="mt-1 text-sm text-slate-600">Visualizza gli account, assegna o rimuovi il ruolo admin ed elimina gli account non più necessari.</p>
               </div>
-              <Link href="/?richieste=1" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B1B3D] px-3 text-sm font-semibold text-white hover:bg-slate-800">
+              <Link href="/?richieste=1" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Richieste di accesso
               </Link>
-              <button type="button" onClick={() => { setUsersMessage(''); void loadUsers(0, false); }} disabled={usersLoading || Boolean(userActionId)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              <button type="button" onClick={() => { setUsersMessage(''); void loadUsers(0, false); }} disabled={usersLoading || Boolean(userActionId)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                 {usersLoading ? 'Aggiornamento…' : 'Aggiorna elenco'}
               </button>
             </div>
@@ -249,7 +249,7 @@ export default function ProfileCenter() {
             {usersError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{usersError}</p>}
             {usersLoading && managedUsers.length === 0 && <p className="mt-4 text-sm text-slate-600">Caricamento utenti…</p>}
             {!usersLoading && usersError && managedUsers.length === 0 && (
-              <button type="button" onClick={() => void loadUsers(0, false)} className="mt-3 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-semibold text-white">Riprova</button>
+              <button type="button" onClick={() => void loadUsers(0, false)} className="mt-3 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-bold text-white">Riprova</button>
             )}
             {managedUsers.length > 0 && (
               <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200">
@@ -264,7 +264,7 @@ export default function ProfileCenter() {
                           <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600">
                             {managedUser.region || 'Regione non indicata'}
                           </span>
-                          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${managedUser.role === 'admin' ? 'border-amber-300 bg-amber-100 text-amber-950' : 'border-slate-200 bg-slate-100 text-slate-700'}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${managedUser.role === 'admin' ? 'border-amber-300 bg-amber-100 text-amber-950' : 'border-slate-200 bg-slate-100 text-slate-700'}`}>
                             {managedUser.role === 'admin' ? <><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Admin</> : <><UserRound className="h-3.5 w-3.5" aria-hidden="true" /> Utente</>}
                           </span>
                         </div>
@@ -289,7 +289,7 @@ export default function ProfileCenter() {
             )}
             {!usersLoading && managedUsers.length === 0 && !usersError && <p className="mt-4 text-sm text-slate-600">Nessun utente trovato.</p>}
             {nextUsersOffset !== null && (
-              <button type="button" onClick={() => void loadUsers(nextUsersOffset, true)} disabled={usersLoading || Boolean(userActionId)} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              <button type="button" onClick={() => void loadUsers(nextUsersOffset, true)} disabled={usersLoading || Boolean(userActionId)} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                 {usersLoading ? 'Caricamento…' : 'Carica altri utenti'}
               </button>
             )}
@@ -299,7 +299,7 @@ export default function ProfileCenter() {
         <ThemeSettings />
 
         <section aria-labelledby="account-security-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <h2 id="account-security-title" className="mb-4 text-lg font-semibold text-[#0B1B3D]">Email, password e account</h2>
+          <h2 id="account-security-title" className="mb-4 text-lg font-bold text-[#0B1B3D]">Email, password e account</h2>
           <p className="mb-4 text-sm text-slate-600">Cambia la password o elimina il tuo account.</p>
           <UserProfile appearance={{ elements: {
             rootBox: 'w-full min-w-0 max-w-full',

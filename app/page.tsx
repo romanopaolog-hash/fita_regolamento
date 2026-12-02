@@ -20,18 +20,18 @@ import {
   X,
   Play,
   BookOpen,
+  Sparkles,
   Upload,
   Link as LinkIcon,
   Bell,
   FileText,
-  MessageSquareText,
-  Check,
-  Info,
-  RotateCcw,
+  MessageSquare,
+  BotMessageSquare,
   Download,
   Calendar,
   MapPin,
   Home as HomeIcon,
+  Megaphone,
   Settings,
   Key,
   CheckCircle,
@@ -44,7 +44,8 @@ import {
   Eye,
   EyeOff,
   ArrowRightLeft,
-  Pin
+  Pin,
+  AlertTriangle
 } from 'lucide-react';
 
 import { RegistrationForm, authAppearance } from './registration-form';
@@ -304,7 +305,7 @@ function renderRichContent(content: string, onArticleLink?: (id: string) => void
     ? <hr key={index} aria-hidden="true" className="my-4 border-0 border-t border-slate-300" />
     : block.type === 'heading'
       ? block.level === 1
-        ? <h3 key={index} className="mb-2 mt-4 text-base font-semibold text-[#0B1B3D]">{renderFormattedText(block.text, onArticleLink)}</h3>
+        ? <h3 key={index} className="mb-2 mt-4 text-base font-bold text-[#0B1B3D]">{renderFormattedText(block.text, onArticleLink)}</h3>
         : block.level === 2
           ? <h4 key={index} className="mb-1 mt-3 text-sm font-semibold text-slate-800">{renderFormattedText(block.text, onArticleLink)}</h4>
           : <h5 key={index} className="mb-1 mt-2 text-sm font-medium text-slate-600">{renderFormattedText(block.text, onArticleLink)}</h5>
@@ -896,15 +897,6 @@ export default function FitaTaekwondoApp() {
     return () => window.clearTimeout(timer);
   }, [newsList, isNewsLoaded, user?.role]);
   const isAccountAdmin = user?.role === 'admin';
-  // Avviso AI: si può chiudere; la scelta resta su questo dispositivo.
-  const [aiNoticeHidden, setAiNoticeHidden] = useState(false);
-  useEffect(() => {
-    try { if (localStorage.getItem('fita_ai_notice_ok') === '1') setAiNoticeHidden(true); } catch {}
-  }, []);
-  const hideAiNotice = () => {
-    setAiNoticeHidden(true);
-    try { localStorage.setItem('fita_ai_notice_ok', '1'); } catch {}
-  };
 
   useEffect(() => {
     if (!isAccountAdmin) return;
@@ -2069,12 +2061,12 @@ export default function FitaTaekwondoApp() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] p-4">
         <section className="w-full min-w-0 max-w-md rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-6">
-          <h1 className="mb-1 text-xl font-medium text-[#0B1B3D]">FITA Regolamento</h1>
+          <h1 className="mb-1 text-xl font-black text-[#0B1B3D]">FITA Regolamento</h1>
           <p className="mb-5 text-sm text-slate-600">Accedi o crea un account per consultare il sito.</p>
           <div className="mb-4"><InstallAppButton /></div>
           <div className="mb-4 flex gap-2">
-            <button type="button" onClick={() => setAuthMode('login')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${authMode === 'login' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Accedi</button>
-            <button type="button" onClick={() => setAuthMode('register')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${authMode === 'register' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Registrati</button>
+            <button type="button" onClick={() => setAuthMode('login')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'login' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Accedi</button>
+            <button type="button" onClick={() => setAuthMode('register')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'register' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Registrati</button>
           </div>
           {authMode === 'login' ? <SignIn routing="hash" signUpUrl="/sign-up" appearance={authAppearance} /> : <RegistrationForm embedded />}
           <p className="mt-3 text-center text-xs text-slate-500">Il recupero password invia un codice all’email verificata.</p>
@@ -2089,7 +2081,7 @@ export default function FitaTaekwondoApp() {
       <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] p-4">
         <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl">
           <ShieldCheck className="mx-auto mb-3 h-10 w-10 text-amber-600" />
-          <h1 className="text-xl font-medium text-[#0B1B3D]">{isRejected ? 'Richiesta non approvata' : 'Accesso in attesa di approvazione'}</h1>
+          <h1 className="text-xl font-black text-[#0B1B3D]">{isRejected ? 'Richiesta non approvata' : 'Accesso in attesa di approvazione'}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {isRejected
               ? 'Un amministratore non ha approvato questa richiesta. Se pensi si tratti di un errore, contatta un amministratore.'
@@ -2104,13 +2096,13 @@ export default function FitaTaekwondoApp() {
                 onClick={() => void verifyApproval()}
                 disabled={isCheckingApproval}
                 aria-busy={isCheckingApproval}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-75"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-75"
               >
                 {isCheckingApproval && <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
                 {isCheckingApproval ? 'Verifica in corso…' : 'Verifica approvazione'}
               </motion.button>
             )}
-            <button type="button" disabled={isCheckingApproval} onClick={() => signOut()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            <button type="button" disabled={isCheckingApproval} onClick={() => signOut()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
               Esci
             </button>
           </div>
@@ -2135,82 +2127,97 @@ export default function FitaTaekwondoApp() {
             exit={{ opacity: 0, y: -20 }}
             className="fixed top-4 right-4 sm:top-24 sm:right-6 z-50 bg-[#0B1B3D] text-white px-4 py-2.5 rounded-lg shadow-2xl text-xs font-semibold flex items-center gap-2 border-l-4 border-[#A60F2D]"
           >
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
       <div>
-        {/* --- HEADER --- */}
-        <header className="sticky top-0 z-30 bg-[#0B1B3D] text-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:px-8 xl:min-h-16 xl:flex-nowrap">
-            <button type="button" onClick={() => setActiveSectionId('home')} className="flex shrink-0 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" aria-label="Portale arbitrale, vai alle notizie">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-xs font-semibold text-[#0B1B3D]">FITA</span>
-              <span className="flex flex-col leading-tight">
-                <span className="text-[15px] font-medium">Portale arbitrale</span>
-                <span className="hidden text-xs text-slate-300 lg:block">Commissione Nazionale Arbitrale</span>
-              </span>
-            </button>
-
-            <nav aria-label="Sezioni" className="order-3 -mx-2.5 hidden w-full min-w-0 items-center gap-0.5 md:flex xl:order-1 xl:mx-0 xl:w-auto">
-              <button type="button" onClick={() => setActiveSectionId('home')} aria-current={activeSectionId === 'home' ? 'page' : undefined}
-                className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm transition-colors ${activeSectionId === 'home' ? 'bg-white/10 text-white shadow-[inset_0_-2px_0_#A60F2D]' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
-                Notizie
-              </button>
-              {displayedSections.map((sec) => (
-                <button key={sec.id} type="button" onClick={() => { setActiveSectionId(sec.id); selectSectionTab('rules'); }} aria-current={activeSectionId === sec.id ? 'page' : undefined}
-                  className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm transition-colors ${activeSectionId === sec.id ? 'bg-white/10 text-white shadow-[inset_0_-2px_0_#A60F2D]' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
-                  {sec.title}
-                </button>
-              ))}
-            </nav>
-
-            <div className="order-1 ml-auto flex items-center gap-2 md:order-2 md:ml-0 xl:order-3">
-              {isAccountAdmin && (
-                <div role="group" aria-label="Modalità di visualizzazione" className="flex rounded-lg bg-white/10 p-0.5 text-xs">
-                  <button type="button" onClick={() => setAdminMode(false)} aria-pressed={!adminMode} className={`h-10 rounded-md px-2.5 transition-colors md:h-8 ${!adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Utente</button>
-                  <button type="button" onClick={() => setAdminMode(true)} aria-pressed={adminMode} className={`h-10 rounded-md px-2.5 transition-colors md:h-8 ${adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Admin</button>
-                </div>
-              )}
-              {user ? (
-                <>
-                  <button type="button" onClick={openProfilePage} aria-label="Area personale" title="Area personale"
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-[#0B1B3D] hover:bg-white md:h-9 md:w-9">
-                    {([user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join('') || 'U').toUpperCase()}
-                  </button>
-                  <button type="button" onClick={handleLogout} aria-label="Esci" title="Esci" className="hidden h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white md:flex">
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="h-9 rounded-lg px-3 text-sm text-white hover:bg-white/10">Accedi</button>
-              )}
+        {/* --- TOPBAR DESKTOP --- */}
+        <div className="hidden md:block bg-[#0B1B3D] text-white text-xs border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-6 h-10 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="font-bold tracking-wider text-slate-300">FEDERAZIONE ITALIANA TAEKWONDO</span>
+              <span className="text-slate-500">|</span>
+              <span className="text-slate-300">Commissione Nazionale Arbitrale</span>
             </div>
 
-            <div className="order-2 flex w-full min-w-0 items-center gap-1 md:order-1 md:ml-auto md:w-auto md:max-w-xs md:flex-1 xl:order-2">
-              <div className="relative flex h-11 min-w-0 flex-1 items-center md:h-9">
-                <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-300" aria-hidden="true" />
+            <div className="flex items-center gap-4">
+              {user ? (
+                <div className="flex items-center gap-3">
+                  {user.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => setAdminMode(mode => !mode)}
+                      aria-pressed={adminMode}
+                      className={`rounded-md border px-3 py-1.5 text-[11px] font-bold transition-colors ${adminMode ? 'border-violet-400 bg-violet-700 text-white hover:bg-violet-800' : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'}`}
+                    >
+                      Modalità {adminMode ? 'admin' : 'utente'}
+                    </button>
+                  )}
+                  <button onClick={openProfilePage} className="inline-flex items-center gap-2 rounded-md border border-slate-500 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+                    <Settings className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Area riservata · {formatPersonName([user.firstName, user.lastName].filter(Boolean).join(' ')) || 'Profilo'}</span>
+                  </button>
+
+
+                  <button onClick={handleLogout} className="text-slate-400 hover:text-white p-1" title="Logout">
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="flex items-center gap-1.5 text-slate-200 hover:text-white font-semibold text-xs">
+                  <User className="w-3.5 h-3.5" />
+                  <span>Accedi</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* --- HEADER --- */}
+        <header className="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
+            <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveSectionId('home')}>
+              <div className="w-9 h-9 sm:w-12 sm:h-12 bg-[#0B1B3D] rounded-lg flex items-center justify-center text-white font-black text-base sm:text-xl shadow-md border-b-2 sm:border-b-4 border-[#A60F2D] shrink-0">
+                FITA
+              </div>
+              <div>
+                <h1 className="text-sm sm:text-xl font-black tracking-tight text-[#0B1B3D] leading-tight">PORTALE ARBITRALE</h1>
+                <p className="text-[10px] sm:text-xs text-slate-500 font-medium hidden sm:block">Regolamenti & Materiali Didattici</p>
+              </div>
+            </div>
+
+            {isAccountAdmin && (
+              <button type="button" onClick={() => setAdminMode(mode => !mode)} aria-label={adminMode ? 'Passa alla modalità utente' : 'Torna alla modalità admin'} className={`min-h-11 rounded-md border px-2.5 text-xs font-bold transition-colors md:hidden ${adminMode ? 'border-violet-400 bg-violet-700 text-white hover:bg-violet-800' : 'border-blue-300 bg-blue-100 text-blue-950'}`}>
+                Modalità {adminMode ? 'admin' : 'utente'} <span aria-hidden="true">⇄</span>
+              </button>
+            )}
+
+            <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:max-w-md sm:flex-1">
+              <div className="relative flex h-11 min-w-0 flex-1 items-center sm:h-9">
+                <Search className="absolute left-2.5 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
                   ref={articleSearchInputRef}
-                  placeholder="Cerca"
+                  placeholder="Cerca norme..."
                   value={searchQuery}
                   onFocus={() => setIsArticleSearchFocused(true)}
                   onBlur={() => window.setTimeout(() => setIsArticleSearchFocused(false), 120)}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-full w-full rounded-lg border border-white/10 bg-white/10 pl-9 pr-11 text-base text-white placeholder:text-slate-300 focus:border-white/40 focus:outline-none md:text-sm"
+                  className="h-full w-full bg-slate-100 border border-slate-300 rounded-lg pl-8 pr-11 text-base sm:text-sm text-slate-800 focus:outline-none focus:border-[#0B1B3D]"
                   aria-label="Cerca articoli e norme"
                   aria-autocomplete="list"
                   aria-expanded={isArticleSearchFocused && articleSearchSuggestions.length > 0}
                 />
                 {searchQuery.length > 0 && (
-                  <button type="button" aria-label="Svuota ricerca" onClick={() => { setSearchQuery(''); articleSearchInputRef.current?.focus(); }} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-300 hover:bg-white/10">
+                  <button type="button" aria-label="Svuota ricerca" onClick={() => { setSearchQuery(''); articleSearchInputRef.current?.focus(); }} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-600 hover:bg-slate-200">
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
                 {isArticleSearchFocused && articleSearchSuggestions.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 z-50 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg md:left-auto md:w-80" role="listbox" aria-label="Suggerimenti articoli">
+                  <div className="absolute top-full left-0 right-0 z-50 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" role="listbox" aria-label="Suggerimenti articoli">
                     {articleSearchSuggestions.map(({ section, sub }) => (
                       <button
                         key={sub.id}
@@ -2227,8 +2234,8 @@ export default function FitaTaekwondoApp() {
                         }}
                         className="block w-full border-b border-slate-100 px-3 py-2.5 text-left last:border-b-0 hover:bg-slate-50"
                       >
-                        <span className="block break-words text-sm font-semibold text-[#0B1B3D]">{sub.title}</span>
-                        <span className="mt-0.5 block truncate text-[11px] text-slate-500">{section.shortTitle || section.title}</span>
+                        <span className="block break-words text-sm font-bold text-[#0B1B3D]">{sub.title}</span>
+                        <span className="mt-0.5 block truncate text-[10px] text-slate-500">{section.shortTitle || section.title}</span>
                         {(() => {
                           const query = searchQuery.trim();
                           const content = sub.content.replace(/\s+/g, ' ');
@@ -2244,17 +2251,17 @@ export default function FitaTaekwondoApp() {
 
 
               {canReadNotifications && <div className="relative shrink-0">
-                <button type="button" onClick={() => setNotificationsOpen(open => !open)} aria-label={`Notifiche${unreadNotices ? `, ${unreadNotices} da leggere` : ''}`} aria-expanded={notificationsOpen} className="relative flex h-11 w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 hover:text-white md:h-9 md:w-9">
-                  <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-                  {unreadNotices > 0 && <span aria-hidden="true" className="absolute right-1 top-1 min-w-4 rounded-full bg-[#e5484d] px-1 text-center text-[11px] font-medium leading-4 text-white">{unreadNotices}</span>}
+                <button type="button" onClick={() => setNotificationsOpen(open => !open)} aria-label={`Notifiche${unreadNotices ? `, ${unreadNotices} da leggere` : ''}`} aria-expanded={notificationsOpen} className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-[#0B1B3D] hover:bg-slate-100">
+                  <Bell className="h-5 w-5" aria-hidden="true" />
+                  {unreadNotices > 0 && <span aria-hidden="true" className="absolute right-0 top-0 rounded-full bg-[#A60F2D] px-1.5 text-[10px] font-bold text-white">{unreadNotices}</span>}
                 </button>
                 {notificationsOpen && (
-                  <section aria-label="Centro notifiche" className="fixed inset-x-3 top-28 text-slate-800 z-50 max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-80">
+                  <section aria-label="Centro notifiche" className="fixed inset-x-3 top-28 z-50 max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-80">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-semibold text-[#0B1B3D]">Notifiche</h2>
+                      <h2 className="font-bold text-[#0B1B3D]">Notifiche</h2>
                       <button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Chiudi notifiche" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-4 w-4" /></button>
                     </div>
-                    <button type="button" disabled={pushBusy} onClick={() => void toggleDevicePush()} className="my-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-900 disabled:opacity-50">
+                    <button type="button" disabled={pushBusy} onClick={() => void toggleDevicePush()} className="my-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 disabled:opacity-50">
                       {pushBusy ? 'Aggiornamento…' : devicePushEnabled ? 'Disattiva notifiche su questo dispositivo' : 'Attiva notifiche su questo dispositivo'}
                     </button>
                     {pushStatus && <p role="status" className="my-2 text-xs text-slate-700">{pushStatus}</p>}
@@ -2268,7 +2275,7 @@ export default function FitaTaekwondoApp() {
                       {visibleNotices.map(item => <li key={item.id} className="flex items-start justify-between gap-2 break-words py-2 text-sm">
                         <div className="min-w-0">
                           <p className="text-xs text-slate-600">{item.kind} · {new Date(item.at).toLocaleDateString('it-IT')}</p>
-                          <p className={item.at > notificationSeenAt ? 'font-semibold text-[#0B1B3D]' : 'text-slate-700'}>{item.title}</p>
+                          <p className={item.at > notificationSeenAt ? 'font-bold text-[#0B1B3D]' : 'text-slate-700'}>{item.title}</p>
                         </div>
                         <button type="button" onClick={() => dismissNotices([item.id])} aria-label={`Rimuovi notifica: ${item.title}`} className="shrink-0 rounded p-2 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" aria-hidden="true" /></button>
                       </li>)}
@@ -2281,17 +2288,44 @@ export default function FitaTaekwondoApp() {
           </div>
         </header>
 
-        {!aiNoticeHidden && (
-          <aside aria-label="Nota sull’accuratezza dei contenuti" className="border-b border-slate-200 bg-white text-slate-600">
-            <div className="mx-auto flex max-w-7xl items-start gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-              <p className="flex-1 text-[13px] leading-5">
-                I contenuti sono elaborati con l’AI e rivisti da una persona, ma possono contenere errori. Verifica sul <a href="https://www.taekwondoitalia.it/" target="_blank" rel="noopener noreferrer" className="text-[#0B1B3D] underline underline-offset-2">sito ufficiale FITA</a> e sui regolamenti in vigore.
-              </p>
-              <button type="button" onClick={hideAiNotice} className="-my-2.5 min-h-11 shrink-0 rounded px-2 text-[13px] text-slate-600 underline underline-offset-2 hover:text-[#0B1B3D] md:-my-1 md:min-h-8">Ho capito</button>
+        <aside aria-label="Nota sull’accuratezza dei contenuti" className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+            <p className="text-[10px] leading-relaxed sm:text-xs">
+              I contenuti sono stati elaborati con AI e revisionati da una persona, ma possono contenere errori: verifica le informazioni sul <a href="https://www.taekwondoitalia.it/" target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900">sito ufficiale FITA</a> e nei regolamenti aggiornati.
+            </p>
+          </div>
+        </aside>
+
+        {/* --- NAVIGAZIONE DESKTOP --- */}
+        <nav className="hidden md:block bg-white border-b border-slate-200 shadow-sm">
+          <div className="max-w-7xl mx-auto px-6 py-2">
+            <div className="grid grid-cols-5 gap-2">
+              <button
+                onClick={() => setActiveSectionId('home')}
+                className={`py-2.5 px-3 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 border ${
+                  activeSectionId === 'home' ? 'bg-[#0B1B3D] text-white border-[#0B1B3D] shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <HomeIcon className="w-4 h-4 text-amber-400" />
+                <span>Home / News</span>
+              </button>
+
+              {displayedSections.map((sec) => (
+                <button
+                  key={sec.id}
+                  onClick={() => { setActiveSectionId(sec.id); selectSectionTab('rules'); }}
+                  className={`py-2.5 px-3 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 border ${
+                    activeSectionId === sec.id ? 'bg-[#0B1B3D] text-white border-[#0B1B3D] shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <BookOpen className={`w-4 h-4 ${activeSectionId === sec.id ? 'text-red-400' : 'text-slate-400'}`} />
+                  <span>{sec.title}</span>
+                </button>
+              ))}
             </div>
-          </aside>
-        )}
+          </div>
+        </nav>
 
         {/* --- CONTENUTO PRINCIPALE --- */}
         <main className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 w-full`}>
@@ -2301,21 +2335,21 @@ export default function FitaTaekwondoApp() {
             <div className="space-y-4 sm:space-y-6">
               <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <div className="mb-1 font-mono text-xs text-slate-500">
-                    Comunicati ufficiali
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
+                    <Megaphone className="w-3.5 h-3.5" /> Comunicati Ufficiali
                   </div>
-                  <h2 className="text-2xl font-medium leading-tight text-[#0B1B3D] sm:text-[32px]">Notizie e gare</h2>
+                  <h2 className="text-lg sm:text-2xl font-black text-[#0B1B3D]">Notizie & Gare Regionali</h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   {/* FILTRI RIPRISTINATI: TUTTI, REGIONALE, NAZIONALE, REGOLAMENTO */}
-                  <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-semibold overflow-x-auto w-full sm:w-auto">
+                  <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-bold overflow-x-auto w-full sm:w-auto">
                     {['Tutti', 'Regionale', 'Nazionale', 'Regolamento'].map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setSelectedNewsCategory(cat)}
-                        className={`min-h-11 flex-1 sm:min-h-8 sm:flex-none px-3 rounded-md transition-colors text-[13px] font-medium whitespace-nowrap ${
-                          selectedNewsCategory === cat ? 'bg-white text-[#0B1B3D] shadow-sm' : 'text-slate-600 hover:text-[#0B1B3D]'
+                        className={`flex-1 sm:flex-none px-2.5 py-1 rounded-md transition-colors text-[11px] whitespace-nowrap ${
+                          selectedNewsCategory === cat ? 'bg-[#0B1B3D] text-white shadow-sm' : 'text-slate-600'
                         }`}
                       >
                         {cat}
@@ -2326,9 +2360,9 @@ export default function FitaTaekwondoApp() {
                   {user && user.role === 'admin' && adminMode && (
                     <button
                       onClick={() => setIsNewsModalOpen(true)}
-                      className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-1.5 px-4 rounded-lg bg-[#0B1B3D] text-white font-medium text-sm sm:min-h-10"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B1B3D] text-white font-bold text-xs"
                     >
-                      <Plus className="w-4 h-4" /> Pubblica notizia
+                      <Plus className="w-4 h-4" /> Pubblica Notizia
                     </button>
                   )}
                 </div>
@@ -2345,17 +2379,17 @@ export default function FitaTaekwondoApp() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {filteredNews.map((item) => (
-                    <div key={item.id} className={`bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between relative ${item.isPinned ? 'border-[#0B1B3D]/30' : 'border-slate-200'}`}>
+                    <div key={item.id} className={`bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between relative ${item.isPinned ? 'border-amber-400 ring-1 ring-amber-400/50' : 'border-slate-200'}`}>
                       <div>
                         {item.image && (
                           <div className="h-36 sm:h-44 bg-slate-100 overflow-hidden relative">
                             <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
                             <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                              <span className="bg-[#0B1B3D] text-white text-[11px] font-semibold px-2 py-0.5 rounded shadow">
+                              <span className="bg-[#0B1B3D] text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
                                 {item.category}
                               </span>
                               {item.isPinned && (
-                                <span className="bg-[#0B1B3D] text-white text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1">
+                                <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow flex items-center gap-1">
                                   <Pin className="w-3 h-3 fill-white" /> In Evidenza
                                 </span>
                               )}
@@ -2365,17 +2399,17 @@ export default function FitaTaekwondoApp() {
                         <div className="p-4 space-y-2.5">
                           {!item.image && (
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-block bg-[#0B1B3D] text-white text-[11px] font-semibold px-2 py-0.5 rounded">
+                              <span className="inline-block bg-[#0B1B3D] text-white text-[10px] font-bold px-2 py-0.5 rounded">
                                 {item.category}
                               </span>
                               {item.isPinned && (
-                                <span className="bg-[#0B1B3D] text-white text-[11px] font-medium px-2 py-0.5 rounded inline-flex items-center gap-1">
+                                <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow inline-flex items-center gap-1">
                                   <Pin className="w-3 h-3 fill-white" /> In Evidenza
                                 </span>
                               )}
                             </div>
                           )}
-                          <h3 className="text-sm sm:text-base font-semibold text-[#0B1B3D] leading-snug">{item.title}</h3>
+                          <h3 className="text-sm sm:text-base font-bold text-[#0B1B3D] leading-snug">{item.title}</h3>
                           <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500 border-y border-slate-100 py-1.5">
                             <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-red-600" /> {item.date}</span>
                             {item.location && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-blue-600" /> {item.location}</span>}
@@ -2388,9 +2422,9 @@ export default function FitaTaekwondoApp() {
                         <div className="p-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                           <button
                             onClick={() => togglePinNews(item.id)}
-                            className={`text-xs font-semibold flex items-center gap-1 ${item.isPinned ? 'text-[#A60F2D]' : 'text-slate-500 hover:text-[#0B1B3D]'}`}
+                            className={`text-xs font-bold flex items-center gap-1 ${item.isPinned ? 'text-amber-600' : 'text-slate-500 hover:text-amber-600'}`}
                           >
-                            <Pin className={`w-3.5 h-3.5 ${item.isPinned ? 'fill-[#A60F2D]' : ''}`} />
+                            <Pin className={`w-3.5 h-3.5 ${item.isPinned ? 'fill-amber-600' : ''}`} />
                             {item.isPinned ? 'Sblocca' : 'Fissa in Alto'}
                           </button>
 
@@ -2411,20 +2445,20 @@ export default function FitaTaekwondoApp() {
             <div className="space-y-4 sm:space-y-6">
               <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="mb-1 flex items-center gap-2 font-mono text-xs text-slate-500">
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-[#A60F2D] uppercase tracking-wider mb-0.5">
                     <span>{currentSection.code}</span>
                   </div>
-                  <h2 className="text-2xl font-medium leading-tight text-[#0B1B3D] sm:text-[32px]">{currentSection.title}</h2>
+                  <h2 className="text-lg sm:text-2xl font-black text-[#0B1B3D]">{currentSection.title}</h2>
                   <p className="text-xs text-slate-500">{currentSection.subtitle}</p>
                   {isAccountAdmin && adminMode && (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setSectionRename({ sectionId: currentSection.id, name: currentSection.title })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 min-h-10 px-3 sm:min-h-8 text-xs font-semibold text-[#0B1B3D]">
+                      <button type="button" onClick={() => setSectionRename({ sectionId: currentSection.id, name: currentSection.title })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#0B1B3D]">
                         <Edit3 className="h-3.5 w-3.5" /> Rinomina sezione
                       </button>
-                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white min-h-10 px-3 sm:min-h-8 text-xs font-semibold text-[#0B1B3D] hover:bg-slate-50">
+                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); }} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100">
                         <Settings className="h-3.5 w-3.5" /> Gestisci sottosezioni
                       </button>
-                      <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="rounded-lg border border-slate-300 bg-white min-h-10 px-3 sm:min-h-8 text-xs font-semibold text-[#0B1B3D] hover:bg-slate-50">
+                      <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100">
                         {(currentSection as any).hidden ? 'Riattiva sezione per gli utenti' : 'Nascondi temporaneamente la sezione agli utenti'}
                       </button>
                     </div>
@@ -2444,7 +2478,7 @@ export default function FitaTaekwondoApp() {
                           type="button"
                           aria-current={tab.id === activeTab?.id ? 'true' : undefined}
                           onClick={() => selectSectionTab(tab.id)}
-                          className={`flex min-h-12 min-w-min flex-[1_1_4.75rem] flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-center text-xs font-semibold leading-tight transition-colors sm:min-h-8 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 ${tab.id === activeTab?.id ? 'bg-white text-[#0B1B3D] shadow-sm' : 'text-slate-600 hover:text-[#0B1B3D]'}`}
+                          className={`flex min-h-12 min-w-min flex-[1_1_4.75rem] flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-center text-xs font-bold leading-tight transition-colors sm:min-h-8 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 ${tab.id === activeTab?.id ? 'bg-[#0B1B3D] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}
                         >
                           <Icon className="h-3.5 w-3.5 shrink-0" />
                           <span className="text-balance whitespace-normal break-normal">{tab.title}{count !== null && <span className="hidden sm:inline"> ({count})</span>}</span>
@@ -2457,8 +2491,8 @@ export default function FitaTaekwondoApp() {
 
               {isCurrentSectionUnavailable ? (
                 <div role="status" className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-10 text-center shadow-sm">
-                  <EyeOff className="mb-3 h-7 w-7 text-slate-500" aria-hidden="true" />
-                  <h3 className="text-base font-semibold text-[#0B1B3D]">Sezione temporaneamente non disponibile</h3>
+                  <EyeOff className="mb-3 h-7 w-7 text-slate-400" aria-hidden="true" />
+                  <h3 className="text-base font-bold text-[#0B1B3D]">Sezione temporaneamente non disponibile</h3>
                   <p className="mt-1 max-w-md text-sm text-slate-500">I contenuti di “{currentSection.title}” sono temporaneamente nascosti. Riprova più tardi.</p>
                 </div>
               ) : (
@@ -2467,12 +2501,12 @@ export default function FitaTaekwondoApp() {
               {activeTabMode === 'rules' && (
                 <div className="space-y-3">
                   <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:flex-row md:flex-wrap md:items-center md:justify-between">
-                    <button type="button" onClick={() => setMobileFiltersOpen(true)} aria-expanded={mobileFiltersOpen} className="min-h-10 self-start rounded-lg border border-slate-300 bg-slate-50 px-4 text-sm font-semibold text-slate-700 md:hidden">Filtri{showOnlyFavorites ? ' · Preferiti' : ''}</button>
+                    <button type="button" onClick={() => setMobileFiltersOpen(true)} aria-expanded={mobileFiltersOpen} className="min-h-10 self-start rounded-lg border border-slate-300 bg-slate-50 px-4 text-sm font-bold text-slate-700 md:hidden">Filtri{showOnlyFavorites ? ' · Preferiti' : ''}</button>
                     {mobileFiltersOpen && <button type="button" aria-label="Chiudi filtri" onClick={() => setMobileFiltersOpen(false)} className="fixed inset-0 z-40 bg-slate-950/40 md:hidden" />}
                     <div className={mobileFiltersOpen ? 'fixed inset-x-0 bottom-0 z-50 flex max-h-[75dvh] flex-col gap-4 overflow-auto rounded-t-2xl bg-white px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl md:static md:flex-row md:flex-wrap md:items-center md:gap-2 md:overflow-visible md:rounded-none md:p-0 md:shadow-none' : 'hidden flex-wrap items-center gap-2 md:flex'}>
                       <div className="flex items-center justify-between md:hidden"><strong>Filtri e ordinamento</strong><button type="button" onClick={() => setMobileFiltersOpen(false)} className="min-h-11 rounded-lg px-3 font-semibold text-blue-800">Chiudi</button></div>
-                      <button type="button" onClick={() => setShowOnlyFavorites(prev => !prev)} aria-pressed={showOnlyFavorites} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold ${showOnlyFavorites ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
-                        <Star className={`h-4 w-4 ${showOnlyFavorites ? 'fill-[#A60F2D] text-[#A60F2D]' : 'text-slate-500'}`} />
+                      <button type="button" onClick={() => setShowOnlyFavorites(prev => !prev)} aria-pressed={showOnlyFavorites} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${showOnlyFavorites ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
+                        <Star className={`h-4 w-4 ${showOnlyFavorites ? 'fill-amber-500 text-amber-500' : 'text-amber-500'}`} />
                         {showOnlyFavorites ? 'Preferiti' : 'Tutti'}
                       </button>
                       <label className="flex items-center gap-2 text-xs text-slate-500">
@@ -2486,7 +2520,7 @@ export default function FitaTaekwondoApp() {
                           <option value="favorites-first">Preferiti per primi</option>
                         </select>
                       </label>
-                      <label className="flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" checked={prioritizeSuggested} onChange={e => setPrioritizeSuggested(e.target.checked)} className="accent-[#0B1B3D]" /> Preferiti e suggeriti in cima</label>
+                      <label className="flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" checked={prioritizeSuggested} onChange={e => setPrioritizeSuggested(e.target.checked)} className="accent-amber-600" /> Preferiti e suggeriti in cima</label>
                     </div>
 
                     {user && user.role === 'admin' && adminMode && (
@@ -2501,7 +2535,7 @@ export default function FitaTaekwondoApp() {
                             setSelectedFileName(null);
                             setIsEditingModalOpen(true);
                           }}
-                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#0B1B3D] px-2 text-center text-xs font-semibold text-white md:min-h-0 md:px-3 md:py-1.5"
+                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#0B1B3D] px-2 text-center text-xs font-bold text-white md:min-h-0 md:px-3 md:py-1.5"
                         >
                           <Plus className="w-3.5 h-3.5" /> Articolo
                         </button>
@@ -2511,7 +2545,7 @@ export default function FitaTaekwondoApp() {
                             setBulkImportTabId(activeTab.id);
                             setIsQuickImportModalOpen(true);
                           }}
-                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50 md:min-h-0 md:px-3 md:py-1.5"
+                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 text-center text-xs font-bold text-slate-700 hover:bg-slate-50 md:min-h-0 md:px-3 md:py-1.5"
                         >
                           <Upload className="w-3.5 h-3.5" /> Importa<span className="hidden md:inline"> più articoli</span>
                         </button>
@@ -2521,7 +2555,7 @@ export default function FitaTaekwondoApp() {
                             if (isSelectingArticles) setSelectedArticleIds([]);
                             setIsSelectingArticles(prev => !prev);
                           }}
-                          className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1 text-center text-xs font-semibold md:min-h-0 md:px-3 md:py-1.5 ${isSelectingArticles ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-[#0B1B3D] text-[#0B1B3D] hover:bg-slate-50'}`}
+                          className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1 text-center text-xs font-bold md:min-h-0 md:px-3 md:py-1.5 ${isSelectingArticles ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-[#0B1B3D] text-[#0B1B3D] hover:bg-slate-50'}`}
                         >
                           {isSelectingArticles ? <X className="w-3.5 h-3.5" /> : <CheckSquare className="w-3.5 h-3.5" />}
                           {isSelectingArticles ? 'Annulla' : 'Seleziona'}
@@ -2530,7 +2564,7 @@ export default function FitaTaekwondoApp() {
                           <button
                             type="button"
                             onClick={handleDeleteSelectedArticles}
-                            className="col-span-3 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 md:min-h-0 md:py-1.5"
+                            className="col-span-3 inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-red-700 px-3 text-xs font-bold text-white hover:bg-red-800 md:min-h-0 md:py-1.5"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Elimina selezionati ({selectedArticleIds.length})
                           </button>
@@ -2562,7 +2596,7 @@ export default function FitaTaekwondoApp() {
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); toggleArticleSelection(sub.id); }}
-                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${selectedArticleIds.includes(sub.id) ? 'border-red-700 bg-red-50 text-red-700' : 'border-slate-300 bg-white text-slate-500 hover:border-slate-500 hover:text-slate-700'}`}
+                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${selectedArticleIds.includes(sub.id) ? 'border-red-700 bg-red-50 text-red-700' : 'border-slate-300 bg-white text-slate-400 hover:border-slate-500 hover:text-slate-700'}`}
                                   aria-label={selectedArticleIds.includes(sub.id) ? `Deseleziona ${sub.title}` : `Seleziona ${sub.title}`}
                                   aria-pressed={selectedArticleIds.includes(sub.id)}
                                 >
@@ -2575,12 +2609,12 @@ export default function FitaTaekwondoApp() {
                               <div>
                                 <div className="flex flex-col items-start gap-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className={`break-words text-base leading-snug font-semibold ${isHiddenForUsers ? 'text-slate-500' : 'text-[#0B1B3D]'}`}>{sub.title}</h3>
-                                    {isHiddenForUsers && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">Nascosto</span>}
-                                    {(sub as any).suggested && <span className="hidden rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 md:inline-block">Suggerito</span>}
+                                    <h3 className={`break-words text-base leading-snug font-bold ${isHiddenForUsers ? 'text-slate-500' : 'text-[#0B1B3D]'}`}>{sub.title}</h3>
+                                    {isHiddenForUsers && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-500">Nascosto</span>}
+                                    {(sub as any).suggested && <span className="hidden rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-violet-800 md:inline-block">Suggerito</span>}
                                   </div>
                                   {subtitle && <p className="break-words text-xs leading-tight text-slate-600 sm:text-sm">{subtitle}</p>}
-                                  {(sub as any).suggested && <span className="mt-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 md:hidden">Suggerito</span>}
+                                  {(sub as any).suggested && <span className="mt-1 rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-violet-800 md:hidden">Suggerito</span>}
                                 </div>
                               </div>
                             </div>
@@ -2590,9 +2624,9 @@ export default function FitaTaekwondoApp() {
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); toggleFavorite(sub.id); }}
                                 aria-label={isFav ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"} aria-pressed={isFav}
-                                className={`flex h-11 w-11 items-center justify-center rounded ${isFav ? 'text-[#A60F2D] bg-red-50' : 'text-slate-500'}`}
+                                className={`flex h-11 w-11 items-center justify-center rounded ${isFav ? 'text-amber-500 bg-amber-50' : 'text-slate-400'}`}
                               >
-                                <Star className={`w-4 h-4 ${isFav ? 'fill-[#A60F2D]' : ''}`} />
+                                <Star className={`w-4 h-4 ${isFav ? 'fill-amber-500' : ''}`} />
                               </button>
                               <button type="button" onClick={event => {
                                 event.stopPropagation();
@@ -2629,16 +2663,16 @@ export default function FitaTaekwondoApp() {
                                 </div>
                               )}
 
-                              <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isOpen ? 'rotate-180 text-[#0B1B3D]' : ''}`} />
+                              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#0B1B3D]' : ''}`} />
                             </div>
                           </div>
 
                           {isOpen && (
                             <div className="p-3 sm:p-5 bg-slate-50 border-t border-slate-100 text-slate-700">
                               <div role="group" aria-label="Dimensione testo dell’articolo" className="mb-1 flex w-fit items-center divide-x divide-slate-200 rounded-md border border-slate-200 bg-white">
-                                <button type="button" onClick={() => changeArticleTextSize(-2)} disabled={articleTextSize <= 14} aria-label="Riduci il testo" className="h-8 min-w-9 px-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">A−</button>
+                                <button type="button" onClick={() => changeArticleTextSize(-2)} disabled={articleTextSize <= 14} aria-label="Riduci il testo" className="h-8 min-w-9 px-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">A−</button>
                                 <span aria-live="polite" className="px-1.5 text-center text-[11px] tabular-nums text-slate-600">{articleTextSize} px</span>
-                                <button type="button" onClick={() => changeArticleTextSize(2)} disabled={articleTextSize >= 24} aria-label="Ingrandisci il testo" className="h-8 min-w-9 px-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">A+</button>
+                                <button type="button" onClick={() => changeArticleTextSize(2)} disabled={articleTextSize >= 24} aria-label="Ingrandisci il testo" className="h-8 min-w-9 px-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">A+</button>
                               </div>
                               <div style={{ fontSize: articleTextSize }} className={`whitespace-pre-line [overflow-wrap:anywhere] leading-relaxed [&_p]:my-3 [&_h3]:text-[1.2em] [&_h4]:text-[1.1em] [&_h5]:text-[1em] ${isHiddenForUsers ? 'text-slate-500' : 'text-slate-800'}`}>
                                 {renderRichContent(sub.content, openLinkedArticle)}
@@ -2647,7 +2681,7 @@ export default function FitaTaekwondoApp() {
                               {sub.tags?.length > 0 && (
                                 <div className="mb-3 flex flex-wrap gap-1.5">
                                   {sub.tags.map((tag, idx) => (
-                                    <span key={idx} className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">
+                                    <span key={idx} className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">
                                       #{tag}
                                     </span>
                                   ))}
@@ -2663,8 +2697,8 @@ export default function FitaTaekwondoApp() {
 
                               {sub.media && sub.media.length > 0 && (
                                 <div className="mt-4 pt-3 border-t border-slate-200">
-                                  <h4 className="text-[11px] font-semibold text-[#0B1B3D] mb-2 flex items-center gap-1">
-                                    <Video className="w-3.5 h-3.5 text-slate-500" /> Media ed esempi
+                                  <h4 className="text-[11px] font-bold uppercase text-[#0B1B3D] mb-2 flex items-center gap-1">
+                                    <Video className="w-3.5 h-3.5 text-[#A60F2D]" /> Media ed Esempi
                                   </h4>
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {sub.media.map((item, mIdx) => {
@@ -2701,11 +2735,11 @@ export default function FitaTaekwondoApp() {
                 <section className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#0B1B3D]">{activeTab.title}</h3>
+                      <h3 className="text-sm font-bold text-[#0B1B3D]">{activeTab.title}</h3>
                       <p className="mt-0.5 text-xs text-slate-500">Video con commenti e dimostrazioni.</p>
                     </div>
                     {user?.role === 'admin' && adminMode && (
-                      <button type="button" onClick={() => openShowcaseEditor(currentSection.id)} className="rounded-lg bg-[#0B1B3D] px-3 py-2 text-xs font-semibold text-white">
+                      <button type="button" onClick={() => openShowcaseEditor(currentSection.id)} className="rounded-lg bg-[#0B1B3D] px-3 py-2 text-xs font-bold text-white">
                         + Aggiungi video
                       </button>
                     )}
@@ -2720,7 +2754,7 @@ export default function FitaTaekwondoApp() {
                         return (
                           <section key={groupName} className="space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-200 pb-1">
-                              <h4 className="text-xs font-semibold text-slate-600">{groupName}</h4>
+                              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600">{groupName}</h4>
                               {user?.role === 'admin' && adminMode && <div className="flex items-center">
                                 <button type="button" onClick={() => setSectionRename({ sectionId: currentSection.id, group: groupName, name: groupName })} aria-label={`Rinomina gruppo ${groupName}`} className="inline-flex items-center gap-1 rounded p-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"><Edit3 className="h-3.5 w-3.5" /> Rinomina</button>
                                 <button type="button" disabled={groupIndex === 0} onClick={() => moveShowcaseGroup(groupName, -1)} title="Sposta sezione in alto" aria-label={`Sposta la sezione ${groupName} in alto`} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ChevronDown className="h-3.5 w-3.5 rotate-180" /></button>
@@ -2756,7 +2790,7 @@ export default function FitaTaekwondoApp() {
                             )}
                             <div className="flex flex-wrap items-start justify-between gap-3 p-4">
                               <div className="min-w-0 break-words">
-                                <h4 className="text-sm font-semibold text-[#0B1B3D]">{video.title}</h4>
+                                <h4 className="text-sm font-bold text-[#0B1B3D]">{video.title}</h4>
                                 {video.comment && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{video.comment}</p>}
                                 {!video.url.startsWith('/api/articles/media?') && <a href={video.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-xs font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-900">Apri video originale</a>}
                               </div>
@@ -2776,7 +2810,7 @@ export default function FitaTaekwondoApp() {
                                       setShowcaseFormSectionId(null);
                                     }
                                     showToast('Video rimosso.');
-                                  }} aria-label="Rimuovi video" title="Rimuovi video" className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                                  }} aria-label="Rimuovi video" title="Rimuovi video" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                                 </div>
                               )}
                             </div>
@@ -2796,10 +2830,10 @@ export default function FitaTaekwondoApp() {
                 <div className="space-y-3">
                   <OfficialSourcesPanel sectionId={currentSection.id} isAdmin={isAccountAdmin} />
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold text-[#0B1B3D]">{activeTab.title}</h3>
+                    <h3 className="text-xs font-bold text-[#0B1B3D] uppercase">{activeTab.title}</h3>
                     {user && user.role === 'admin' && adminMode && (
-                      <button onClick={() => setIsDocModalOpen(true)} className="px-3 py-1 rounded-lg bg-[#0B1B3D] text-white font-semibold text-xs">
-                        + Carica file
+                      <button onClick={() => setIsDocModalOpen(true)} className="px-3 py-1 rounded-lg bg-[#0B1B3D] text-white font-bold text-xs">
+                        + Carica File
                       </button>
                     )}
                   </div>
@@ -2813,16 +2847,16 @@ export default function FitaTaekwondoApp() {
                       {currentDocuments.map((doc) => (
                         <div key={doc.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-start gap-3">
                           <div className="flex min-w-0 flex-1 basis-full items-start gap-2.5 sm:basis-auto">
-                            <div className="p-2.5 rounded-lg bg-red-700 text-white font-semibold text-xs shrink-0">
+                            <div className="p-2.5 rounded-lg bg-red-700 text-white font-black text-xs shrink-0">
                               {doc.format}
                             </div>
-                            <h4 className="min-w-0 [overflow-wrap:anywhere] font-semibold text-sm text-[#0B1B3D]">{doc.title}</h4>
+                            <h4 className="min-w-0 [overflow-wrap:anywhere] font-bold text-sm text-[#0B1B3D]">{doc.title}</h4>
                           </div>
 
                           <a
                             href={doc.url}
                             download={doc.title}
-                            className="min-h-11 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs flex items-center gap-1 shrink-0"
+                            className="min-h-11 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1 shrink-0"
                             onClick={(e) => {
                               if (!doc.url || doc.url === '#') {
                                 e.preventDefault();
@@ -2857,10 +2891,10 @@ export default function FitaTaekwondoApp() {
             <div className="w-full max-w-7xl bg-white rounded-xl border border-slate-200 shadow-2xl max-h-[96dvh] overflow-y-auto">
               <div className="sticky top-0 z-10 bg-white flex items-center justify-between p-4 sm:p-5 border-b border-slate-200">
                 <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-[#0B1B3D]">Importazione rapida articoli</h3>
+                  <h3 className="text-base sm:text-lg font-bold text-[#0B1B3D]">Importazione rapida articoli</h3>
                   <p className="text-xs text-slate-500 mt-1">Incolla il testo generato dall’AI, controlla un’anteprima e importa gli articoli.</p>
                 </div>
-                <button type="button" onClick={() => { setIsQuickImportModalOpen(false); setBulkImportReviewItems(null); }} className="text-slate-500 hover:text-slate-600" aria-label="Chiudi">
+                <button type="button" onClick={() => { setIsQuickImportModalOpen(false); setBulkImportReviewItems(null); }} className="text-slate-400 hover:text-slate-600" aria-label="Chiudi">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -2869,7 +2903,7 @@ export default function FitaTaekwondoApp() {
                 <div className="space-y-3">
                   <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <h4 className="font-semibold text-[#0B1B3D]">Istruzioni da dare all’AI</h4>
+                      <h4 className="font-bold text-[#0B1B3D]">Istruzioni da dare all’AI</h4>
                       <button
                         type="button"
                         onClick={async () => {
@@ -2880,7 +2914,7 @@ export default function FitaTaekwondoApp() {
                             showToast('Copia non disponibile: seleziona e copia le istruzioni qui sotto.');
                           }
                         }}
-                        className="px-2.5 py-1 rounded bg-white border border-blue-200 text-blue-800 font-semibold hover:bg-blue-100"
+                        className="px-2.5 py-1 rounded bg-white border border-blue-200 text-blue-800 font-bold hover:bg-blue-100"
                       >
                         Copia istruzioni
                       </button>
@@ -2891,12 +2925,12 @@ export default function FitaTaekwondoApp() {
                       value={BULK_ARTICLE_PROMPT}
                       rows={8}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="w-full resize-y rounded border border-blue-200 bg-white p-2 font-mono text-[11px] leading-relaxed text-slate-700"
+                      className="w-full resize-y rounded border border-blue-200 bg-white p-2 font-mono text-[10px] leading-relaxed text-slate-700"
                       aria-label="Formato e istruzioni per l’AI"
                     />
                   </div>
 
-                  <label htmlFor="bulk-import-section" className="block font-semibold text-slate-600">Inserisci gli articoli in</label>
+                  <label htmlFor="bulk-import-section" className="block font-bold text-slate-600">Inserisci gli articoli in</label>
                   <select
                     id="bulk-import-section"
                     value={bulkImportSectionId}
@@ -2911,13 +2945,13 @@ export default function FitaTaekwondoApp() {
                     {sections.map(section => <option key={section.id} value={section.id}>{section.title}</option>)}
                   </select>
 
-                  <label htmlFor="bulk-import-tab" className="block font-semibold text-slate-600">Sottosezione di destinazione</label>
+                  <label htmlFor="bulk-import-tab" className="block font-bold text-slate-600">Sottosezione di destinazione</label>
                   <select id="bulk-import-tab" value={bulkImportTabId} onChange={event => setBulkImportTabId(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800">
                     {!importTabs.length && <option value="">Nessuna sottosezione di articoli</option>}
                     {importTabs.map(tab => <option key={tab.id} value={tab.id}>{tab.title}</option>)}
                   </select>
 
-                  <label htmlFor="bulk-import-text" className="block font-semibold text-slate-600">Risposta dell’AI</label>
+                  <label htmlFor="bulk-import-text" className="block font-bold text-slate-600">Risposta dell’AI</label>
                   <textarea
                     id="bulk-import-text"
                     value={bulkImportText}
@@ -2931,7 +2965,7 @@ export default function FitaTaekwondoApp() {
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-semibold text-[#0B1B3D]">Anteprima</h4>
+                    <h4 className="font-bold text-[#0B1B3D]">Anteprima</h4>
                     <span className="px-2 py-1 rounded bg-slate-100 text-slate-600 font-semibold">
                       {bulkImportCandidates.length} da importare
                     </span>
@@ -2958,15 +2992,15 @@ export default function FitaTaekwondoApp() {
                       {bulkImportCandidates.map(({ article, sourceIndex }, index) => (
                         <div key={sourceIndex} className="rounded-lg border border-slate-200 p-3">
                           <div className="flex items-start gap-2">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-semibold">{index + 1}</span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold">{index + 1}</span>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-start justify-between gap-2">
-                                <h5 className="min-w-0 flex-1 break-words font-semibold text-slate-800">{article.title}</h5>
+                                <h5 className="min-w-0 flex-1 break-words font-bold text-slate-800">{article.title}</h5>
                                 <button type="button" onClick={() => setBulkArticleIncluded(sourceIndex, false)} aria-label={`Rimuovi ${article.title} dall’anteprima`} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Rimuovi
                                 </button>
                               </div>
-                              {article.tags.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Tag: {article.tags.join(', ')}</p>}
+                              {article.tags.length > 0 && <p className="mt-1 text-[10px] text-slate-500">Tag: {article.tags.join(', ')}</p>}
                               <p className="mt-2 whitespace-pre-line text-slate-600">{article.content.length > 280 ? `${article.content.slice(0, 280)}…` : article.content}</p>
                             </div>
                           </div>
@@ -2979,7 +3013,7 @@ export default function FitaTaekwondoApp() {
                 {bulkImportReviewItems && (
                   <section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-3 lg:col-span-2" aria-label="Revisione possibili duplicati">
                     <div>
-                      <h4 className="font-semibold text-amber-950">Possibili articoli duplicati</h4>
+                      <h4 className="font-bold text-amber-950">Possibili articoli duplicati</h4>
                       <p className="mt-1 text-[11px] text-amber-900">Confronta i titoli simili e deseleziona quelli che non vuoi importare. Gli altri articoli restano selezionati.</p>
                     </div>
                     {bulkImportReviewItems.map(item => (
@@ -2987,7 +3021,7 @@ export default function FitaTaekwondoApp() {
                         <span className="flex items-start gap-2">
                           <input type="checkbox" checked={!excludedBulkArticleIndices.includes(item.sourceIndex)} onChange={event => setBulkArticleIncluded(item.sourceIndex, event.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-700" />
                           <span className="min-w-0">
-                            <span className="block font-semibold text-slate-800">{item.article.title}</span>
+                            <span className="block font-bold text-slate-800">{item.article.title}</span>
                             {item.matches.length > 0 ? item.matches.map((match, matchIndex) => (
                               <span key={matchIndex} className="mt-1 block text-[11px] text-amber-900">
                                 Somiglia a “{match.title}” in {match.section} ({Math.round(match.score * 100)}% di corrispondenza)
@@ -2997,17 +3031,17 @@ export default function FitaTaekwondoApp() {
                         </span>
                       </label>
                     ))}
-                    <button type="button" onClick={() => setBulkImportReviewItems(null)} className="text-xs font-semibold text-slate-700 underline">Torna alla modifica del testo</button>
+                    <button type="button" onClick={() => setBulkImportReviewItems(null)} className="text-xs font-bold text-slate-700 underline">Torna alla modifica del testo</button>
                   </section>
                 )}
               </div>
 
               <form onSubmit={handleBulkImport} className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white p-4 sm:px-5">
-                <button type="button" onClick={() => setIsQuickImportModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Annulla</button>
+                <button type="button" onClick={() => setIsQuickImportModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-bold">Annulla</button>
                 <button
                   type="submit"
                   disabled={!bulkImportText.trim() || bulkImportCandidates.length === 0 || bulkImportPreview.errors.length > 0}
-                  className="px-4 py-2 rounded-lg bg-emerald-700 text-white font-semibold hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {bulkImportReviewItems ? `Importa ${bulkImportCandidates.length} selezionati` : `Verifica e importa ${bulkImportCandidates.length} articoli`}
                 </button>
@@ -3024,7 +3058,7 @@ export default function FitaTaekwondoApp() {
             <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
               <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
-                  <h2 className="text-base font-medium text-[#0B1B3D]">Sposta articolo</h2>
+                  <h2 className="text-base font-black text-[#0B1B3D]">Sposta articolo</h2>
                   <p className="mt-1 text-xs text-slate-500">{movingArticle.title}</p>
                 </div>
                 <button type="button" onClick={() => setMovingArticle(null)} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Chiudi">
@@ -3033,7 +3067,7 @@ export default function FitaTaekwondoApp() {
               </div>
               <form onSubmit={e => { e.preventDefault(); handleMoveArticleToSection(); }} className="space-y-4">
                 <div>
-                  <label htmlFor="article-move-target" className="mb-1 block text-xs font-semibold text-slate-600">Sezione di destinazione</label>
+                  <label htmlFor="article-move-target" className="mb-1 block text-xs font-bold text-slate-600">Sezione di destinazione</label>
                   <select id="article-move-target" required value={moveTargetSectionId} onChange={e => setMoveTargetSectionId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-800">
                     {availableArticleSections.filter(section => section.id !== movingArticle.sourceSectionId).map(section => (
                       <option key={section.id} value={section.id}>{section.title}</option>
@@ -3041,8 +3075,8 @@ export default function FitaTaekwondoApp() {
                   </select>
                 </div>
                 <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
-                  <button type="button" onClick={() => setMovingArticle(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600">Annulla</button>
-                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                  <button type="button" onClick={() => setMovingArticle(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">Annulla</button>
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">
                     <ArrowRightLeft className="h-3.5 w-3.5" /> Sposta articolo
                   </button>
                 </div>
@@ -3059,12 +3093,12 @@ export default function FitaTaekwondoApp() {
             <div className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div>
-                  <h3 className="text-base font-semibold text-[#0B1B3D]">
+                  <h3 className="text-base font-bold text-[#0B1B3D]">
                     {editingSubsection ? 'Modifica Articolo' : 'Nuovo Articolo'}
                   </h3>
                   <p className="text-slate-500 mt-0.5">Inserisci o aggiorna il contenuto del regolamento.</p>
                 </div>
-                <button type="button" disabled={isUploadingArticleMedia} onClick={() => setIsEditingModalOpen(false)} className="text-slate-500 hover:text-slate-600 disabled:opacity-50" aria-label="Chiudi">
+                <button type="button" disabled={isUploadingArticleMedia} onClick={() => setIsEditingModalOpen(false)} className="text-slate-400 hover:text-slate-600 disabled:opacity-50" aria-label="Chiudi">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -3076,21 +3110,21 @@ export default function FitaTaekwondoApp() {
                   </label>
                 )}
                 <div>
-                  <label htmlFor="article-title" className="block text-slate-600 font-semibold mb-1">Titolo *</label>
+                  <label htmlFor="article-title" className="block text-slate-600 font-bold mb-1">Titolo *</label>
                   <input id="article-title" type="text" required value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-lg text-slate-800 focus:outline-none focus:border-[#0B1B3D]" />
                 </div>
 
                 <div>
-                  <label htmlFor="article-subtitle" className="mb-1 block font-semibold text-slate-600">Sottotitolo <span className="font-normal text-slate-500">(facoltativo)</span></label>
+                  <label htmlFor="article-subtitle" className="mb-1 block font-bold text-slate-600">Sottotitolo <span className="font-normal text-slate-500">(facoltativo)</span></label>
                   <input id="article-subtitle" value={formSubtitle} onChange={event => setFormSubtitle(event.target.value)} maxLength={MAX_ARTICLE_SUBTITLE_LENGTH} placeholder="Una breve descrizione dell’articolo" className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800" />
                 </div>
 
                 <label className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-semibold text-amber-900"><input type="checkbox" checked={formSuggested} onChange={e => setFormSuggested(e.target.checked)} /> Articolo suggerito</label>
                 <div>
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                    <label htmlFor="article-content" className="block text-slate-600 font-semibold">Contenuto *</label>
+                    <label htmlFor="article-content" className="block text-slate-600 font-bold">Contenuto *</label>
                     <div className="flex flex-wrap items-center gap-1">
-                      <button type="button" onClick={() => applyContentFormat('bold')} title="Grassetto" aria-label="Applica grassetto" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-50">B</button>
+                      <button type="button" onClick={() => applyContentFormat('bold')} title="Grassetto" aria-label="Applica grassetto" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-50">B</button>
                       <button type="button" onClick={() => applyContentFormat('italic')} title="Corsivo" aria-label="Applica corsivo" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm italic text-slate-700 hover:bg-slate-50">I</button>
                       <button type="button" onClick={() => applyContentFormat('underline')} title="Sottolineato" aria-label="Applica sottolineato" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm underline text-slate-700 hover:bg-slate-50">U</button>
                       <button type="button" onClick={() => insertContentLink('article')} title="Inserisci collegamento a un articolo o sito web" className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><LinkIcon className="inline h-3.5 w-3.5" /> Link</button>
@@ -3099,26 +3133,26 @@ export default function FitaTaekwondoApp() {
                     </div>
                   </div>
                   <textarea ref={articleContentInputRef} id="article-content" required rows={9} value={formContent} onKeyDown={handleArticleContentKeyDown} onChange={(e) => setFormContent(e.target.value)} className="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-lg text-slate-800 resize-y focus:outline-none focus:border-[#0B1B3D]" />
-                  <p className="mt-1 text-[11px] text-slate-500">Invio continua l’elenco; Invio su un punto vuoto lo chiude. Shift+Invio inserisce un normale a capo.</p>
+                  <p className="mt-1 text-[10px] text-slate-500">Invio continua l’elenco; Invio su un punto vuoto lo chiude. Shift+Invio inserisce un normale a capo.</p>
                 </div>
 
                 <div>
-                  <label htmlFor="article-source" className="block text-slate-600 font-semibold mb-1">Fonte originale / riferimento <span className="font-normal text-slate-500">(facoltativo)</span></label>
+                  <label htmlFor="article-source" className="block text-slate-600 font-bold mb-1">Fonte originale / riferimento <span className="font-normal text-slate-400">(facoltativo)</span></label>
                   <input id="article-source" type="text" value={formSource} onChange={(e) => setFormSource(e.target.value)} placeholder="es. WT Competition Rules 2026, art. 12" className="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-lg text-slate-800 focus:outline-none focus:border-[#0B1B3D]" />
                 </div>
 
                 <div>
-                  <label htmlFor="article-tags" className="block text-slate-600 font-semibold mb-1">Tag <span className="font-normal text-slate-500">(separati da virgola)</span></label>
+                  <label htmlFor="article-tags" className="block text-slate-600 font-bold mb-1">Tag <span className="font-normal text-slate-400">(separati da virgola)</span></label>
                   <input id="article-tags" type="text" value={formTags} onChange={(e) => setFormTags(e.target.value)} placeholder="es. Arbitraggio, Punteggi" className="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-lg text-slate-800 focus:outline-none focus:border-[#0B1B3D]" />
                 </div>
 
                 <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-                  <label className="block text-slate-600 font-semibold">Media allegato <span className="font-normal text-slate-500">(facoltativo)</span></label>
+                  <label className="block text-slate-600 font-bold">Media allegato <span className="font-normal text-slate-400">(facoltativo)</span></label>
                   <div className="flex gap-2">
-                    <button type="button" disabled={isUploadingArticleMedia} onClick={() => setMediaSourceType('file')} className={`px-3 py-1.5 rounded-md font-semibold ${mediaSourceType === 'file' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <button type="button" disabled={isUploadingArticleMedia} onClick={() => setMediaSourceType('file')} className={`px-3 py-1.5 rounded-md font-bold ${mediaSourceType === 'file' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
                       Carica file
                     </button>
-                    <button type="button" disabled={isUploadingArticleMedia} onClick={() => setMediaSourceType('url')} className={`px-3 py-1.5 rounded-md font-semibold ${mediaSourceType === 'url' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <button type="button" disabled={isUploadingArticleMedia} onClick={() => setMediaSourceType('url')} className={`px-3 py-1.5 rounded-md font-bold ${mediaSourceType === 'url' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
                       Inserisci URL
                     </button>
                   </div>
@@ -3131,20 +3165,20 @@ export default function FitaTaekwondoApp() {
                         aria-label="Area per incollare un’immagine"
                         className="rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 p-4 text-center outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                       >
-                        <p className="text-xs font-semibold text-blue-900">Incolla qui un’immagine dagli appunti</p>
-                        <p className="mt-1 text-[11px] text-blue-800">Clicca nell’area e premi Ctrl+V (⌘+V su Mac).</p>
+                        <p className="text-xs font-bold text-blue-900">Incolla qui un’immagine dagli appunti</p>
+                        <p className="mt-1 text-[10px] text-blue-800">Clicca nell’area e premi Ctrl+V (⌘+V su Mac).</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
+                        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
                           Scegli dalla galleria
                           <input type="file" accept="image/*,video/*,.mov,.mp4,.webm,.m4v" disabled={isUploadingArticleMedia} onChange={handleFileUpload} className="sr-only" />
                         </label>
-                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
+                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
                           <FolderOpen aria-hidden="true" className="h-4 w-4" />
                           Sfoglia foto e video nei file
                           <input type="file" disabled={isUploadingArticleMedia} onChange={handleFileUpload} className="sr-only" />
                         </label>
-                        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
+                        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 focus-within:ring-2 focus-within:ring-blue-500 has-[:disabled]:opacity-50">
                           Scegli documento
                           <input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" disabled={isUploadingArticleMedia} onChange={handleArticleDocument} className="sr-only" />
                         </label>
@@ -3174,16 +3208,16 @@ export default function FitaTaekwondoApp() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-slate-700">{selectedFileName || 'File allegato'}</p>
-                        <p className="text-[11px] text-slate-500">{formMediaType === 'document' ? 'Documento' : formMediaType === 'image' && !getInstagramEmbedUrl(formMediaUrl) ? 'Immagine' : 'Video'}</p>
+                        <p className="text-[10px] text-slate-500">{formMediaType === 'document' ? 'Documento' : formMediaType === 'image' && !getInstagramEmbedUrl(formMediaUrl) ? 'Immagine' : 'Video'}</p>
                       </div>
-                      <button type="button" disabled={isUploadingArticleMedia} onClick={handleRemoveArticleMedia} className="shrink-0 rounded-md border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Rimuovi file</button>
+                      <button type="button" disabled={isUploadingArticleMedia} onClick={handleRemoveArticleMedia} className="shrink-0 rounded-md border border-red-200 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Rimuovi file</button>
                     </div>
                   )}
                 </div>
 
                 <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                  <button type="button" disabled={isUploadingArticleMedia} onClick={() => setIsEditingModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold disabled:opacity-50">Annulla</button>
-                  <button type="submit" disabled={isUploadingArticleMedia} className="px-4 py-2 rounded-lg bg-[#0B1B3D] text-white font-semibold hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
+                  <button type="button" disabled={isUploadingArticleMedia} onClick={() => setIsEditingModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-bold disabled:opacity-50">Annulla</button>
+                  <button type="submit" disabled={isUploadingArticleMedia} className="px-4 py-2 rounded-lg bg-[#0B1B3D] text-white font-bold hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
                     {isUploadingArticleMedia ? 'Caricamento file…' : editingSubsection ? 'Salva modifiche' : 'Salva articolo'}
                   </button>
                 </div>
@@ -3198,31 +3232,31 @@ export default function FitaTaekwondoApp() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
             <section className="w-full max-w-lg space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
               <header className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 className="text-base font-semibold text-[#0B1B3D]">Carica documento</h2>
+                <h2 className="text-base font-bold text-[#0B1B3D]">Carica documento</h2>
                 <button type="button" onClick={() => setIsDocModalOpen(false)} aria-label="Chiudi" className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
               </header>
               <form onSubmit={handleSaveDocument} className="space-y-3">
                 <div>
-                  <label htmlFor="document-title" className="mb-1 block font-semibold text-slate-600">Titolo *</label>
+                  <label htmlFor="document-title" className="mb-1 block font-bold text-slate-600">Titolo *</label>
                   <input id="document-title" required value={docTitle} onChange={e => setDocTitle(e.target.value)} placeholder="Es. Regolamento di gara" className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800" />
                 </div>
                 <div>
-                  <label htmlFor="document-description" className="mb-1 block font-semibold text-slate-600">Descrizione</label>
+                  <label htmlFor="document-description" className="mb-1 block font-bold text-slate-600">Descrizione</label>
                   <textarea id="document-description" rows={2} value={docDescription} onChange={e => setDocDescription(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800" />
                 </div>
                 <div className="space-y-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
-                  <input ref={docFileInputRef} type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" onChange={handleDocFileUpload} className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#0B1B3D] file:px-3 file:py-2 file:font-semibold file:text-white" />
-                  <p className="text-[11px] text-slate-500">PDF, PowerPoint, Word, Excel o TXT · massimo 4 MB. Il file viene salvato online e resta disponibile dopo il refresh.</p>
+                  <input ref={docFileInputRef} type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" onChange={handleDocFileUpload} className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#0B1B3D] file:px-3 file:py-2 file:font-bold file:text-white" />
+                  <p className="text-[10px] text-slate-500">PDF, PowerPoint, Word, Excel o TXT · massimo 4 MB. Il file viene salvato online e resta disponibile dopo il refresh.</p>
                   {isUploadingDoc && <p role="status" className="text-xs font-semibold text-blue-700">Caricamento in corso…</p>}
-                  {docFileName && <div className="flex items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800"><span className="truncate">{docFileName}</span><button type="button" onClick={() => { setDocFileName(''); setDocUrl(''); if (docFileInputRef.current) docFileInputRef.current.value = ''; }} className="shrink-0 font-semibold underline">Rimuovi file</button></div>}
+                  {docFileName && <div className="flex items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800"><span className="truncate">{docFileName}</span><button type="button" onClick={() => { setDocFileName(''); setDocUrl(''); if (docFileInputRef.current) docFileInputRef.current.value = ''; }} className="shrink-0 font-bold underline">Rimuovi file</button></div>}
                 </div>
                 <div>
-                  <label htmlFor="document-url" className="mb-1 block font-semibold text-slate-600">Oppure collegamento web</label>
+                  <label htmlFor="document-url" className="mb-1 block font-bold text-slate-600">Oppure collegamento web</label>
                   <input id="document-url" type="url" value={docFileName ? '' : docUrl} onChange={e => setDocUrl(e.target.value)} disabled={!!docFileName} placeholder="https://..." className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800 disabled:opacity-50" />
                 </div>
                 <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
-                  <button type="button" onClick={() => setIsDocModalOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-600">Annulla</button>
-                  <button type="submit" disabled={isUploadingDoc || !docUrl.trim()} className="rounded-lg bg-[#0B1B3D] px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{isUploadingDoc ? 'Caricamento…' : 'Salva documento'}</button>
+                  <button type="button" onClick={() => setIsDocModalOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 font-bold text-slate-600">Annulla</button>
+                  <button type="submit" disabled={isUploadingDoc || !docUrl.trim()} className="rounded-lg bg-[#0B1B3D] px-4 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{isUploadingDoc ? 'Caricamento…' : 'Salva documento'}</button>
                 </div>
               </form>
             </section>
@@ -3231,35 +3265,41 @@ export default function FitaTaekwondoApp() {
       </AnimatePresence>
 
       {/* FOOTER */}
-      <footer className="hidden md:block mt-auto w-full border-t border-slate-200 bg-white py-4 text-[13px] text-slate-500">
+      <footer className="hidden md:block bg-[#0B1B3D] text-slate-400 text-xs py-6 border-t border-slate-800 w-full mt-auto">
         <div className="max-w-7xl mx-auto pl-6 pr-60 flex items-center justify-between gap-4">
-          <p>Federazione Italiana Taekwondo © 2026</p>
-          <p className="font-mono text-xs text-slate-500">KY · VR · PO · FR 2026</p>
+          <p className="text-white font-bold">Federazione Italiana Taekwondo © 2026</p>
+          <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
           <p className="text-[11px]">
-            <a href="/privacy" className="text-[#0B1B3D] underline-offset-2 hover:underline">Informativa privacy</a>{' · '}
-            <a href="/termini" className="text-[#0B1B3D] underline-offset-2 hover:underline">Termini d’uso</a>
+            <a href="/privacy" className="text-slate-300 underline hover:text-white">Informativa privacy</a>{' · '}
+            <a href="/termini" className="text-slate-300 underline hover:text-white">Termini d’uso</a>
           </p>
         </div>
       </footer>
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       {user && (
-        <a href="/assistente" aria-label="Chiedi al regolamento: assistente AI sui documenti ufficiali" title="Chiedi al regolamento" className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 inline-flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full bg-[#0B1B3D] text-white shadow-[0_8px_24px_rgba(11,27,61,0.22)] transition-colors hover:bg-[#13285a] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D]/30 md:bottom-6 md:right-6 md:h-12 md:w-auto md:pl-4 md:pr-5">
-          <MessageSquareText className="h-[22px] w-[22px] md:h-[18px] md:w-[18px]" aria-hidden="true" />
-          <span className="hidden text-sm font-medium md:inline">Chiedi al regolamento</span>
+        <a href="/assistente" aria-label="Apri l'Assistente AI: fai una domanda sui regolamenti" className="group fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0B1B3D] py-2 pl-2 pr-4 text-white shadow-lg shadow-slate-900/30 transition hover:bg-[#13285a] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0B1B3D] md:bottom-6 md:right-6">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1B3D] ring-2 ring-[#A60F2D]/70">
+            <BotMessageSquare className="h-5 w-5" aria-hidden="true" />
+            <Sparkles className="absolute -right-1 -top-1 h-4 w-4 fill-amber-300 text-amber-400" aria-hidden="true" />
+          </span>
+          <span className="flex flex-col text-left leading-tight">
+            <span className="text-sm font-black">Assistente AI</span>
+            <span className="text-[11px] font-semibold text-slate-300">Chiedi sui regolamenti</span>
+          </span>
         </a>
       )}
-      <nav aria-label="Navigazione principale" className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-stretch border-t border-slate-200 bg-white px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-slate-500">
+      <nav aria-label="Navigazione principale" className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0B1B3D] text-slate-300 border-t border-slate-800 z-40 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-stretch shadow-2xl">
         <button
           type="button"
           aria-label="Home"
           onClick={() => setActiveSectionId('home')}
           className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg min-h-12 py-1 transition-colors ${
-            activeSectionId === 'home' ? 'text-[#0B1B3D] font-medium shadow-[inset_0_2px_0_#A60F2D]' : 'text-slate-500'
+            activeSectionId === 'home' ? 'text-amber-400 font-bold' : 'text-slate-300'
           }`}
         >
           <HomeIcon className="h-5 w-5" />
-          <span className="max-w-full break-words text-center text-[11px] leading-tight">Home</span>
+          <span className="max-w-full break-words text-center text-[10px] leading-tight font-semibold">Home</span>
         </button>
 
         {displayedSections.map((sec) => {
@@ -3267,7 +3307,7 @@ export default function FitaTaekwondoApp() {
             kyorugi: { label: 'Combatt.', Icon: Swords },
             'video-replay': { label: 'VR', Icon: Video },
             poomsae: { label: 'Forme', Icon: PersonStanding },
-            freestyle: { label: 'Freestyle', Icon: RotateCcw },
+            freestyle: { label: 'Freestyle', Icon: Sparkles },
           }[sec.id] || { label: sec.shortTitle || sec.title, Icon: BookOpen };
           const Icon = mobileNav.Icon;
 
@@ -3279,11 +3319,11 @@ export default function FitaTaekwondoApp() {
               title={sec.title}
               onClick={() => { setActiveSectionId(sec.id); selectSectionTab('rules'); }}
               className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg min-h-12 py-1 transition-colors ${
-                activeSectionId === sec.id ? 'text-[#0B1B3D] font-medium shadow-[inset_0_2px_0_#A60F2D]' : 'text-slate-500'
+                activeSectionId === sec.id ? 'text-amber-400 font-bold' : 'text-slate-300'
               }`}
             >
               <Icon className="h-5 w-5" />
-              <span className="max-w-full break-words text-center text-[11px] leading-tight">{sec.title === DEFAULT_SECTIONS.find(section => section.id === sec.id)?.title ? mobileNav.label : sec.title}</span>
+              <span className="max-w-full break-words text-center text-[10px] leading-tight font-semibold">{sec.title === DEFAULT_SECTIONS.find(section => section.id === sec.id)?.title ? mobileNav.label : sec.title}</span>
             </button>
           );
         })}
@@ -3293,11 +3333,11 @@ export default function FitaTaekwondoApp() {
           aria-label={user ? 'Area personale' : 'Accedi'}
           onClick={() => user ? openProfilePage() : (setAuthMode('login'), setAuthModalOpen(true))}
           className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg min-h-12 py-1 transition-colors ${
-            'text-slate-500'
+            user ? 'text-sky-200 font-bold' : 'text-slate-300'
           }`}
         >
           <User className="h-5 w-5" />
-          <span className="max-w-full break-words text-center text-[11px] leading-tight">{user ? 'Profilo' : 'Accedi'}</span>
+          <span className="max-w-full break-words text-center text-[10px] leading-tight font-semibold">{user ? 'Profilo' : 'Accedi'}</span>
         </button>
       </nav>
 
@@ -3307,19 +3347,19 @@ export default function FitaTaekwondoApp() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
             <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5 shadow-2xl space-y-4 text-xs max-h-[85vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <h3 className="text-sm font-semibold text-[#0B1B3D]">Pubblica Nuova Notizia</h3>
-                <button type="button" aria-label="Chiudi" disabled={newsPublishing} onClick={() => setIsNewsModalOpen(false)} className="text-slate-500 disabled:opacity-50"><X className="w-5 h-5" /></button>
+                <h3 className="text-sm font-bold text-[#0B1B3D]">Pubblica Nuova Notizia</h3>
+                <button type="button" aria-label="Chiudi" disabled={newsPublishing} onClick={() => setIsNewsModalOpen(false)} className="text-slate-400 disabled:opacity-50"><X className="w-5 h-5" /></button>
               </div>
 
               <form onSubmit={handleSaveNews} className="space-y-3">
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Titolo Notizia *</label>
+                  <label className="block text-slate-600 font-bold mb-1">Titolo Notizia *</label>
                   <input type="text" required placeholder="Es. Comunicato Gare" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} className="w-full bg-slate-50 border p-2 rounded text-slate-800" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Categoria</label>
+                    <label className="block text-slate-600 font-bold mb-1">Categoria</label>
                     <select value={newsCategory} onChange={(e) => setNewsCategory(e.target.value)} className="w-full bg-slate-50 border p-2 rounded text-slate-800">
                       <option value="Regionale">Regionale</option>
                       <option value="Nazionale">Nazionale</option>
@@ -3327,15 +3367,15 @@ export default function FitaTaekwondoApp() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Luogo / Sede</label>
+                    <label className="block text-slate-600 font-bold mb-1">Luogo / Sede</label>
                     <input type="text" placeholder="Es. PalaVesuvio" value={newsLocation} onChange={(e) => setNewsLocation(e.target.value)} className="w-full bg-slate-50 border p-2 rounded text-slate-800" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Contenuto *</label>
+                  <label className="block text-slate-600 font-bold mb-1">Contenuto *</label>
                   <div className="mb-1 flex flex-wrap items-center gap-1">
-                    <button type="button" onClick={() => applyNewsContentFormat('bold')} title="Grassetto" aria-label="Applica grassetto" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-50">B</button>
+                    <button type="button" onClick={() => applyNewsContentFormat('bold')} title="Grassetto" aria-label="Applica grassetto" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-50">B</button>
                     <button type="button" onClick={() => applyNewsContentFormat('italic')} title="Corsivo" aria-label="Applica corsivo" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm italic text-slate-700 hover:bg-slate-50">I</button>
                     <button type="button" onClick={() => applyNewsContentFormat('underline')} title="Sottolineato" aria-label="Applica sottolineato" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm underline text-slate-700 hover:bg-slate-50">U</button>
                     <button type="button" onClick={() => insertContentLink('news')} title="Inserisci collegamento a un articolo o sito web" className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><LinkIcon className="inline h-3.5 w-3.5" /> Link</button>
@@ -3344,7 +3384,7 @@ export default function FitaTaekwondoApp() {
                 </div>
 
                 <fieldset disabled={newsPublishing} className="min-w-0 space-y-2">
-                  <legend className="mb-1 font-semibold text-slate-600">Immagine <span className="font-normal">(facoltativa)</span></legend>
+                  <legend className="mb-1 font-bold text-slate-600">Immagine <span className="font-normal">(facoltativa)</span></legend>
                   <label htmlFor="news-image-file" className="block text-slate-700">Carica dal dispositivo</label>
                   <input id="news-image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
                     const file = event.currentTarget.files?.[0];
@@ -3372,7 +3412,7 @@ export default function FitaTaekwondoApp() {
                 </fieldset>
 
                 <div className="pt-1">
-                  <label onClick={() => setNewsIsPinned(!newsIsPinned)} className="flex items-center gap-2 cursor-pointer font-semibold text-amber-800 bg-amber-50 p-2 rounded border border-amber-200 select-none">
+                  <label onClick={() => setNewsIsPinned(!newsIsPinned)} className="flex items-center gap-2 cursor-pointer font-bold text-amber-800 bg-amber-50 p-2 rounded border border-amber-200 select-none">
                     {newsIsPinned ? <CheckSquare className="w-4 h-4 text-amber-600" /> : <Square className="w-4 h-4 text-amber-400" />}
                     <span className="flex items-center gap-1">
                       <Pin className="w-3.5 h-3.5 text-amber-600" /> Fissa la notizia al primo posto (In Evidenza)
@@ -3381,7 +3421,7 @@ export default function FitaTaekwondoApp() {
                 </div>
 
                 <div className="flex justify-end pt-3 border-t">
-                  <button type="submit" disabled={newsPublishing} className="rounded bg-[#0B1B3D] px-4 py-2 font-semibold text-white disabled:opacity-50">{newsPublishing ? 'Caricamento immagine…' : 'Pubblica'}</button>
+                  <button type="submit" disabled={newsPublishing} className="rounded bg-[#0B1B3D] px-4 py-2 font-bold text-white disabled:opacity-50">{newsPublishing ? 'Caricamento immagine…' : 'Pubblica'}</button>
                 </div>
               </form>
             </div>
@@ -3396,7 +3436,7 @@ export default function FitaTaekwondoApp() {
             <section className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
               <header className="flex items-start justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
                 <div>
-                  <h2 className="text-lg font-medium text-[#0B1B3D]">Richieste di accesso</h2>
+                  <h2 className="text-lg font-black text-[#0B1B3D]">Richieste di accesso</h2>
                   <p className="mt-1 text-xs text-slate-500">I nuovi account possono accedere al regolamento solo dopo l’approvazione di un admin.</p>
                 </div>
                 <button type="button" onClick={() => setIsApprovalPanelOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Chiudi">
@@ -3405,10 +3445,10 @@ export default function FitaTaekwondoApp() {
               </header>
 
               <div className="flex gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
-                <button type="button" onClick={() => setApprovalFilter('pending')} className={`rounded-lg px-3 py-2 text-xs font-semibold ${approvalFilter === 'pending' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                <button type="button" onClick={() => setApprovalFilter('pending')} className={`rounded-lg px-3 py-2 text-xs font-bold ${approvalFilter === 'pending' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
                   In attesa ({approvalRequests.filter(request => request.status === 'pending').length})
                 </button>
-                <button type="button" onClick={() => setApprovalFilter('rejected')} className={`rounded-lg px-3 py-2 text-xs font-semibold ${approvalFilter === 'rejected' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                <button type="button" onClick={() => setApprovalFilter('rejected')} className={`rounded-lg px-3 py-2 text-xs font-bold ${approvalFilter === 'rejected' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>
                   Rifiutate ({approvalRequests.filter(request => request.status === 'rejected').length})
                 </button>
               </div>
@@ -3426,16 +3466,16 @@ export default function FitaTaekwondoApp() {
                   approvalRequests.filter(request => request.status === approvalFilter).map(request => (
                     <article key={request.id} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-semibold text-[#0B1B3D]">{formatPersonName(request.name)}</h3>
+                        <h3 className="truncate text-sm font-bold text-[#0B1B3D]">{formatPersonName(request.name)}</h3>
                         <p className="truncate text-xs text-slate-600">{request.email}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">Registrato il {new Date(request.createdAt).toLocaleDateString('it-IT')}</p>
+                        <p className="mt-1 text-[10px] text-slate-400">Registrato il {new Date(request.createdAt).toLocaleDateString('it-IT')}</p>
                       </div>
                       <div className="flex shrink-0 gap-2">
-                        <button type="button" disabled={approvalRequestBusyId === request.id} onClick={() => handleApprovalAction(request, 'approve')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
+                        <button type="button" disabled={approvalRequestBusyId === request.id} onClick={() => handleApprovalAction(request, 'approve')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50">
                           {approvalRequestBusyId === request.id ? 'Aggiornamento…' : 'Approva accesso'}
                         </button>
                         {approvalFilter === 'pending' && (
-                          <button type="button" disabled={approvalRequestBusyId === request.id} onClick={() => handleApprovalAction(request, 'reject')} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                          <button type="button" disabled={approvalRequestBusyId === request.id} onClick={() => handleApprovalAction(request, 'reject')} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
                             Rifiuta
                           </button>
                         )}
@@ -3446,7 +3486,7 @@ export default function FitaTaekwondoApp() {
               </div>
 
               <footer className="flex justify-end border-t border-slate-200 bg-slate-50 p-3">
-                <button type="button" onClick={() => setIsApprovalPanelOpen(false)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700">Chiudi</button>
+                <button type="button" onClick={() => setIsApprovalPanelOpen(false)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700">Chiudi</button>
               </footer>
             </section>
           </div>
@@ -3460,15 +3500,15 @@ export default function FitaTaekwondoApp() {
             <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-slate-200 p-5 shadow-2xl relative text-xs max-h-[90vh] overflow-y-auto">
               <button type="button" onClick={() => setAuthModalOpen(false)} className="absolute top-4 right-4 z-10 text-slate-500" aria-label="Chiudi"><X className="w-5 h-5" /></button>
               <div className="flex gap-2 mb-4 pr-8">
-                <button type="button" onClick={() => setAuthMode('login')} className={`flex-1 rounded-lg px-3 py-2 font-semibold ${authMode === 'login' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Accedi</button>
-                <button type="button" onClick={() => setAuthMode('register')} className={`flex-1 rounded-lg px-3 py-2 font-semibold ${authMode === 'register' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Registrati</button>
+                <button type="button" onClick={() => setAuthMode('login')} className={`flex-1 rounded-lg px-3 py-2 font-bold ${authMode === 'login' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Accedi</button>
+                <button type="button" onClick={() => setAuthMode('register')} className={`flex-1 rounded-lg px-3 py-2 font-bold ${authMode === 'register' ? 'bg-[#0B1B3D] text-white' : 'bg-slate-100 text-slate-600'}`}>Registrati</button>
               </div>
               {authMode === 'login' ? (
                 <SignIn routing="hash" signUpUrl="/sign-up" appearance={authAppearance} />
               ) : (
                 <RegistrationForm embedded />
               )}
-              <p className="mt-3 text-center text-[11px] text-slate-500">Il recupero password invia un codice all’email verificata.</p>
+              <p className="mt-3 text-center text-[10px] text-slate-500">Il recupero password invia un codice all’email verificata.</p>
             </div>
           </div>
         )}
@@ -3478,53 +3518,53 @@ export default function FitaTaekwondoApp() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-3" onKeyDown={event => { if (event.key === 'Escape' && !isUploadingShowcaseVideo) setShowcaseFormSectionId(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="showcase-editor-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 id="showcase-editor-title" className="text-lg font-semibold text-[#0B1B3D]">{editingShowcaseVideoId ? 'Modifica video' : 'Aggiungi video'}</h2>
+              <h2 id="showcase-editor-title" className="text-lg font-bold text-[#0B1B3D]">{editingShowcaseVideoId ? 'Modifica video' : 'Aggiungi video'}</h2>
               <button type="button" disabled={isUploadingShowcaseVideo} onClick={() => setShowcaseFormSectionId(null)} aria-label="Chiudi" className="rounded p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
             <form onSubmit={handleSaveShowcaseVideo} className="space-y-3">
-              <label className="block text-xs font-semibold text-slate-600">Titolo video
+              <label className="block text-xs font-bold text-slate-600">Titolo video
                 <input autoFocus required value={showcaseTitle} onChange={event => setShowcaseTitle(event.target.value)} placeholder="Es. Calcio girato in salto" className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal text-slate-800" />
               </label>
               <fieldset className="space-y-3" disabled={isUploadingShowcaseVideo}>
-                <legend className="mb-1 text-xs font-semibold text-slate-600">Origine del video</legend>
+                <legend className="mb-1 text-xs font-bold text-slate-600">Origine del video</legend>
                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">
-                  <button type="button" aria-pressed={showcaseSource === 'url'} onClick={() => setShowcaseSource('url')} className={`flex min-h-12 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-semibold transition-colors sm:px-3 ${showcaseSource === 'url' ? 'border-[#0B1B3D] bg-[#0B1B3D] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                  <button type="button" aria-pressed={showcaseSource === 'url'} onClick={() => setShowcaseSource('url')} className={`flex min-h-12 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-bold transition-colors sm:px-3 ${showcaseSource === 'url' ? 'border-[#0B1B3D] bg-[#0B1B3D] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
                     <LinkIcon className="h-4 w-4 shrink-0" /> Link <CheckCircle aria-hidden="true" className={`ml-auto h-4 w-4 shrink-0 ${showcaseSource === 'url' ? '' : 'invisible'}`} />
                   </button>
-                  <button type="button" aria-pressed={showcaseSource === 'file'} onClick={() => setShowcaseSource('file')} className={`flex min-h-12 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-semibold transition-colors sm:px-3 ${showcaseSource === 'file' ? 'border-slate-700 bg-[#0B1B3D] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                  <button type="button" aria-pressed={showcaseSource === 'file'} onClick={() => setShowcaseSource('file')} className={`flex min-h-12 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-bold transition-colors sm:px-3 ${showcaseSource === 'file' ? 'border-violet-700 bg-violet-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
                     <Images className="h-4 w-4 shrink-0" /> Galleria <CheckCircle aria-hidden="true" className={`ml-auto h-4 w-4 shrink-0 ${showcaseSource === 'file' ? '' : 'invisible'}`} />
                   </button>
                 </div>
                 {showcaseSource === 'url' ? (
-                  <label className="block rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-700">Link del video
+                  <label className="block rounded-xl border border-slate-200 p-3 text-xs font-bold text-slate-700">Link del video
                     <input required type="url" value={showcaseUrl.startsWith('/') ? '' : showcaseUrl} onChange={event => setShowcaseUrl(event.target.value)} placeholder="YouTube, Vimeo, Instagram, TikTok o MP4" className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal text-slate-800" />
                   </label>
                 ) : (
-                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#13285a] focus-within:ring-2 focus-within:ring-slate-500 focus-within:ring-offset-2 has-[:disabled]:opacity-50">
+                  <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50 p-3">
+                    <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-violet-700 px-3 text-center text-sm font-bold text-white transition-colors hover:bg-violet-800 focus-within:ring-2 focus-within:ring-violet-500 focus-within:ring-offset-2 has-[:disabled]:opacity-50">
                       <FolderOpen aria-hidden="true" className="h-4 w-4 shrink-0" />
                       Sfoglia file
                       <input type="file" onChange={handleShowcaseFile} className="sr-only" />
                     </label>
-                    <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-slate-500 focus-within:ring-offset-2 has-[:disabled]:opacity-50">
+                    <label className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-violet-300 bg-white px-3 text-center text-sm font-bold text-violet-800 hover:bg-violet-50 focus-within:ring-2 focus-within:ring-violet-500 focus-within:ring-offset-2 has-[:disabled]:opacity-50">
                       <Images aria-hidden="true" className="h-4 w-4 shrink-0" />
                       Scegli dalla galleria
                       <input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" onChange={handleShowcaseFile} className="sr-only" />
                     </label>
-                    {showcaseUrl.startsWith('/api/articles/media?') && <p className="flex items-center gap-1.5 break-all text-xs font-semibold text-slate-700"><CheckCircle className="h-4 w-4 shrink-0" /> {showcaseFileName || 'Video caricato'}</p>}
+                    {showcaseUrl.startsWith('/api/articles/media?') && <p className="flex items-center gap-1.5 break-all text-xs font-semibold text-violet-800"><CheckCircle className="h-4 w-4 shrink-0" /> {showcaseFileName || 'Video caricato'}</p>}
                     <p className="text-xs text-slate-600">Se il telefono propone Google Foto, usa «Sfoglia file» e cerca il video nella memoria interna. I filmati della fotocamera si trovano di solito in DCIM/Camera. Video fino a 50 MB.</p>
                   </div>
                 )}
               </fieldset>
               {isUploadingShowcaseVideo && <p role="status" className="text-xs font-semibold text-blue-700">Caricamento video…</p>}
-              <label className="block text-xs font-semibold text-slate-600">Commento
+              <label className="block text-xs font-bold text-slate-600">Commento
                 <textarea value={showcaseComment} onChange={event => setShowcaseComment(event.target.value)} rows={3} placeholder="Descrivi cosa mostra il video…" className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal text-slate-800" />
               </label>
-              <label className="block text-xs font-semibold text-slate-600">Sezione <span className="font-normal text-slate-500">(facoltativa)</span>
+              <label className="block text-xs font-bold text-slate-600">Sezione <span className="font-normal text-slate-400">(facoltativa)</span>
                 <input value={showcaseGroup} onChange={event => setShowcaseGroup(event.target.value)} placeholder="Es. Calci girati, Equilibrio…" className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal text-slate-800" />
                 <span className="mt-1 block font-normal text-slate-500">I video con la stessa sezione appariranno raggruppati insieme.</span>
               </label>
-              <button type="submit" disabled={isUploadingShowcaseVideo} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{editingShowcaseVideoId ? 'Salva modifiche' : 'Salva video'}</button>
+              <button type="submit" disabled={isUploadingShowcaseVideo} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{editingShowcaseVideoId ? 'Salva modifiche' : 'Salva video'}</button>
             </form>
           </section>
         </div>
@@ -3537,7 +3577,7 @@ export default function FitaTaekwondoApp() {
           <section role="dialog" aria-modal="true" aria-labelledby="section-tabs-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
             <header className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 id="section-tabs-title" className="text-lg font-semibold text-[#0B1B3D]">Gestisci sottosezioni</h2>
+                <h2 id="section-tabs-title" className="text-lg font-bold text-[#0B1B3D]">Gestisci sottosezioni</h2>
                 <p className="text-xs text-slate-500">{managedSection.title}</p>
               </div>
               <button type="button" autoFocus onClick={() => setManagedSectionId(null)} aria-label="Chiudi" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -3546,16 +3586,16 @@ export default function FitaTaekwondoApp() {
               {getSectionTabs(managedSection).map(tab => (
                 <li key={tab.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0 break-words">
-                    <p className="text-sm font-semibold text-slate-800">{tab.title}</p>
+                    <p className="text-sm font-bold text-slate-800">{tab.title}</p>
                     <p className="text-xs text-slate-500">{SECTION_TAB_TYPES[tab.kind]}{tab.archived ? ' · Rimossa' : ''}</p>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {tab.archived ? (
-                      <button type="button" onClick={() => setTabArchived(tab, false)} className="min-h-10 rounded-md px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Ripristina</button>
+                      <button type="button" onClick={() => setTabArchived(tab, false)} className="min-h-10 rounded-md px-2 text-xs font-bold text-blue-700 hover:bg-blue-50">Ripristina</button>
                     ) : (
                       <>
-                        <button type="button" onClick={() => setTabDraft(tab)} aria-label={`Rinomina ${tab.title}`} className="min-h-10 rounded-md px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">Rinomina</button>
-                        <button type="button" onClick={() => setTabArchived(tab, true)} aria-label={`Rimuovi ${tab.title}`} className="min-h-10 rounded-md px-2 text-xs font-semibold text-red-700 hover:bg-red-50">Rimuovi</button>
+                        <button type="button" onClick={() => setTabDraft(tab)} aria-label={`Rinomina ${tab.title}`} className="min-h-10 rounded-md px-2 text-xs font-bold text-blue-700 hover:bg-blue-50">Rinomina</button>
+                        <button type="button" onClick={() => setTabArchived(tab, true)} aria-label={`Rimuovi ${tab.title}`} className="min-h-10 rounded-md px-2 text-xs font-bold text-red-700 hover:bg-red-50">Rimuovi</button>
                       </>
                     )}
                   </div>
@@ -3565,23 +3605,23 @@ export default function FitaTaekwondoApp() {
             <p className="mt-2 text-xs text-slate-500">Puoi ripristinare una sottosezione rimossa insieme ai suoi contenuti.</p>
             {tabDraft ? (
               <form onSubmit={saveTab} className="mt-4 space-y-3 rounded-lg border border-slate-200 p-3">
-                <label className="block text-xs font-semibold text-slate-700">{tabDraft.id ? 'Nuovo titolo' : 'Titolo della sottosezione'}
+                <label className="block text-xs font-bold text-slate-700">{tabDraft.id ? 'Nuovo titolo' : 'Titolo della sottosezione'}
                   <input key={tabDraft.id ?? 'new'} autoFocus required maxLength={80} value={tabDraft.title} onChange={event => setTabDraft({ ...tabDraft, title: event.target.value })} className="mt-1 w-full rounded-md border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-800" />
                 </label>
                 {!tabDraft.id && (
-                  <label className="block text-xs font-semibold text-slate-700">Tipo di contenuto
+                  <label className="block text-xs font-bold text-slate-700">Tipo di contenuto
                     <select value={tabDraft.kind} onChange={event => setTabDraft({ ...tabDraft, kind: event.target.value as SectionTabKind })} className="mt-1 w-full rounded-md border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-800">
                       {Object.entries(SECTION_TAB_TYPES).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
                     </select>
                   </label>
                 )}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setTabDraft(null)} className="min-h-10 rounded-md px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">Annulla</button>
-                  <button type="submit" className="min-h-10 rounded-md bg-[#0B1B3D] px-3 text-xs font-semibold text-white">{tabDraft.id ? 'Salva titolo' : 'Aggiungi sottosezione'}</button>
+                  <button type="button" onClick={() => setTabDraft(null)} className="min-h-10 rounded-md px-3 text-xs font-bold text-slate-700 hover:bg-slate-100">Annulla</button>
+                  <button type="submit" className="min-h-10 rounded-md bg-[#0B1B3D] px-3 text-xs font-bold text-white">{tabDraft.id ? 'Salva titolo' : 'Aggiungi sottosezione'}</button>
                 </div>
               </form>
             ) : (
-              <button type="button" onClick={() => setTabDraft({ title: '', kind: 'rules' })} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B1B3D] px-3 text-xs font-semibold text-white">
+              <button type="button" onClick={() => setTabDraft({ title: '', kind: 'rules' })} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B1B3D] px-3 text-xs font-bold text-white">
                 <Plus className="h-4 w-4" /> Aggiungi sottosezione
               </button>
             )}
@@ -3592,7 +3632,7 @@ export default function FitaTaekwondoApp() {
       {sectionRename && isAccountAdmin && adminMode && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-3" onKeyDown={event => { if (event.key === 'Escape') setSectionRename(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="section-rename-title" className="w-full max-w-sm rounded-xl bg-white p-4 shadow-xl sm:p-6">
-            <h2 id="section-rename-title" className="mb-3 text-lg font-semibold text-[#0B1B3D]">{sectionRename.group === undefined ? 'Rinomina sezione' : 'Rinomina gruppo video'}</h2>
+            <h2 id="section-rename-title" className="mb-3 text-lg font-bold text-[#0B1B3D]">{sectionRename.group === undefined ? 'Rinomina sezione' : 'Rinomina gruppo video'}</h2>
             <form onSubmit={saveSectionName} className="space-y-3">
               <label className="block text-sm font-semibold text-slate-700">Nome
                 <input autoFocus required maxLength={80} value={sectionRename.name} onChange={event => {
@@ -3602,7 +3642,7 @@ export default function FitaTaekwondoApp() {
               </label>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setSectionRename(null)} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Annulla</button>
-                <button type="submit" className="rounded-lg bg-[#0B1B3D] px-3 py-2 text-sm font-semibold text-white">Salva nome</button>
+                <button type="submit" className="rounded-lg bg-[#0B1B3D] px-3 py-2 text-sm font-bold text-white">Salva nome</button>
               </div>
             </form>
           </section>
@@ -3616,7 +3656,7 @@ export default function FitaTaekwondoApp() {
           <section role="dialog" aria-modal="true" aria-labelledby="article-report-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 id="article-report-title" className="text-lg font-semibold text-[#0B1B3D]">Segnala un articolo</h2>
+                <h2 id="article-report-title" className="text-lg font-bold text-[#0B1B3D]">Segnala un articolo</h2>
                 <p className="mt-1 break-words text-sm text-slate-600">{reportArticle.title}</p>
               </div>
               <button type="button" onClick={() => setReportArticle(null)} disabled={reportSending} aria-label="Chiudi" className="rounded p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50">
@@ -3635,7 +3675,7 @@ export default function FitaTaekwondoApp() {
               </label>
               {reportError && <p role="alert" className="text-sm text-red-700">{reportError}</p>}
               <div className="flex justify-end">
-                <button type="submit" disabled={reportSending} className="rounded-lg bg-[#0B1B3D] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                <button type="submit" disabled={reportSending} className="rounded-lg bg-[#0B1B3D] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
                   {reportSending ? 'Invio…' : 'Invia agli admin'}
                 </button>
               </div>
