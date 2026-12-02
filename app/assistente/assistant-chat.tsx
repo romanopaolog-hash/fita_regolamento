@@ -2,13 +2,18 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bot, FileText, Gauge, Mic, Send, Square } from 'lucide-react';
+import { ArrowLeft, BookOpen, Bot, FileText, Gauge, Mic, Send, Square } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 
 // Assistente AI: domande sui documenti ufficiali, risposte solo con citazioni verificate.
 // La conversazione resta solo in questa pagina: non viene salvata.
 
-type Citation = { n: number; title: string; versionLabel: string; page: number; url: string; excerpt: string };
+type Citation = { n: number; kind?: 'article' | 'document'; title: string; url: string; excerpt: string; section?: string; versionLabel?: string; page?: number };
+
+/** Etichetta della fonte: articolo del portale (sezione) o documento ufficiale (versione e pagina). */
+const citationLabel = (c: Citation) => c.kind === 'article'
+  ? `[${c.n}] ${c.title} (articolo, sezione ${c.section})`
+  : `[${c.n}] ${c.title} (${c.versionLabel}), pagina ${c.page}`;
 type Reply =
   | { kind: 'answer'; text: string; citations: Citation[]; provider: string; remaining?: number }
   | { kind: 'not_found'; text: string; remaining?: number }
@@ -130,8 +135,7 @@ export default function AssistantChat() {
 
       <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-4">
         <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-          <strong>Stai parlando con un sistema di intelligenza artificiale.</strong> Risponde solo con i testi dei{' '}
-          <Link href="/fonti" className="font-semibold underline">Documenti ufficiali</Link> caricati nel portale e cita sempre documento e pagina.
+          <strong>Stai parlando con un sistema di intelligenza artificiale.</strong> Risponde solo con gli articoli del portale e i documenti ufficiali pubblicati nelle sezioni, e cita sempre la fonte.
           Le risposte possono contenere errori: <strong>fa fede il testo ufficiale</strong>. Non inserire dati personali.
           Domande e audio sono elaborati da Cloudflare (e, se serve, da Groq). L’audio non viene conservato; domande e risposte sono conservate <strong>in forma anonima</strong> per 180 giorni, per migliorare i contenuti del portale.{' '}
           <Link href="/privacy" className="font-semibold underline">Informativa</Link>.
@@ -146,7 +150,7 @@ export default function AssistantChat() {
         {turns.map((turn, index) => (
           <div key={index} className="space-y-2">
             <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#0B1B3D] px-4 py-2 text-sm text-white">{turn.question}</p>
-            {turn.reply ? <ReplyView reply={turn.reply} /> : <p className="text-sm text-slate-500" role="status">Cerco nei documenti ufficiali…</p>}
+            {turn.reply ? <ReplyView reply={turn.reply} /> : <p className="text-sm text-slate-500" role="status">Cerco negli articoli e nei documenti…</p>}
           </div>
         ))}
         <div ref={bottom} />
@@ -203,9 +207,11 @@ function ReplyView({ reply }: { reply: Reply }) {
           <ol className="space-y-2">
             {citations.map(citation => (
               <li key={citation.n} className="text-xs">
-                <a href={citation.url} target="_blank" rel="noopener" className="inline-flex items-start gap-1.5 font-semibold text-blue-700 underline">
-                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  [{citation.n}] {citation.title} ({citation.versionLabel}), pagina {citation.page}
+                <a href={citation.url} target={citation.kind === 'article' ? undefined : '_blank'} rel="noopener" className="inline-flex items-start gap-1.5 font-semibold text-blue-700 underline">
+                  {citation.kind === 'article'
+                    ? <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    : <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  {citationLabel(citation)}
                 </a>
                 <details className="mt-1 text-slate-600">
                   <summary className="cursor-pointer">Mostra il passaggio</summary>

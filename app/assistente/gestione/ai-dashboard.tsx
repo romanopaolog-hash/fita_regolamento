@@ -22,6 +22,7 @@ type Stats = {
   models: Array<{ provider: string; model: string; calls: number; failures: number; promptTokens: number; completionTokens: number; neurons: number; avgLatencyMs: number }>;
   history: Array<{ day: string; questions: number; answered: number; notFound: number; searchMode: number; limitReached: number; errors: number; cloudflareNeurons: number; groqCalls: number; transcriptions: number; audioMinutes: number }>;
   index: Array<{ versionId: string; title: string; versionLabel: string; pages: number; emptyPages: number; chunks: number }>;
+  articles: { articles: number; chunks: number };
 };
 
 const PROVIDER_LABEL = { cloudflare: 'Cloudflare Workers AI', groq: 'Groq (riserva)', ricerca: 'Solo ricerca (AI non disponibile)' };
@@ -204,16 +205,24 @@ export default function AiDashboard() {
             </section>
 
             <section className={card}>
+              <h2 className="font-bold text-[#0B1B3D]">Articoli letti dall’assistente</h2>
+              <p className="text-sm text-slate-600">
+                Sono la fonte principale: {stats.articles.articles} articoli visibili agli utenti, divisi in {stats.articles.chunks} frammenti.
+                Gli articoli e le sezioni nascosti non vengono mai usati. L’indice si aggiorna da solo quando un articolo cambia.
+              </p>
+            </section>
+
+            <section className={card}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-bold text-[#0B1B3D]">Documenti letti dall’assistente</h2>
-                  <p className="text-sm text-slate-600">Solo le versioni in vigore. Le pagine scansionate (senza testo) non sono leggibili.</p>
+                  <h2 className="font-bold text-[#0B1B3D]">Documenti ufficiali indicizzati</h2>
+                  <p className="text-sm text-slate-600">Versioni in vigore. L’assistente usa solo quelle pubblicate in una sezione; le pagine scansionate (senza testo) non sono leggibili.</p>
                 </div>
                 <button type="button" disabled={busy} onClick={() => reindex()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   {busy ? 'Indicizzazione…' : 'Ricostruisci tutto'}
                 </button>
               </div>
-              {stats.index.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nessun documento in vigore. Caricali e approvali in <Link href="/fonti" className="underline">Documenti ufficiali</Link>.</p> : (
+              {stats.index.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nessun documento in vigore. Caricali e approvali nell’<Link href="/fonti" className="underline">archivio documenti ufficiali</Link>.</p> : (
                 <ul className="mt-2 space-y-2">
                   {stats.index.map(item => (
                     <li key={item.versionId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-2 text-sm">

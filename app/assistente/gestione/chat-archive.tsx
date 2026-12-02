@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 type Entry = {
   id: number; day: string; outcome: 'risposta' | 'non_trovato' | 'ricerca'; question: string; answer: string;
-  citations: Array<{ n: number; title: string; versionLabel: string; page: number; url: string }>; provider: string | null;
+  citations: Array<{ n: number; kind?: 'article' | 'document'; title: string; section?: string; versionLabel?: string; page?: number; url: string }>; provider: string | null;
 };
 type Page = { items: Entry[]; total: number; nextOffset: number | null };
 
@@ -86,7 +86,7 @@ export default function ChatArchive() {
               <p className="mt-1 whitespace-pre-wrap rounded bg-slate-50 p-2 text-slate-700">{entry.answer}</p>
               {entry.citations.length > 0 && (
                 <ul className="mt-1 space-y-0.5 text-xs">
-                  {entry.citations.map(c => <li key={c.n}><a href={c.url} target="_blank" rel="noopener" className="text-blue-700 underline">[{c.n}] {c.title} ({c.versionLabel}), pagina {c.page}</a></li>)}
+                  {entry.citations.map(c => <li key={c.n}><a href={c.url} target="_blank" rel="noopener" className="text-blue-700 underline">[{c.n}] {c.title} {c.kind === 'article' ? `(articolo, sezione ${c.section})` : `(${c.versionLabel}), pagina ${c.page}`}</a></li>)}
                 </ul>
               )}
             </details>

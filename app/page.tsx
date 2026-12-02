@@ -1722,14 +1722,15 @@ export default function FitaTaekwondoApp() {
   };
 
   useEffect(() => {
-    if (!isSectionsLoaded || !isAccountAdmin) return;
+    // Link a un articolo (?articolo=id): dalle segnalazioni per gli admin e dalle fonti dell'assistente AI per tutti.
+    if (!isSectionsLoaded) return;
     const url = new URL(window.location.href);
     const articleId = url.searchParams.get('articolo');
     if (!articleId) return;
     url.searchParams.delete('articolo');
     window.history.replaceState(window.history.state, '', url);
-    if (!sections.some(section => section.subsections.some(article => article.id === articleId))) {
-      showToast('L’articolo segnalato non è più disponibile.');
+    if (!displayedSections.some(section => section.subsections.some(article => article.id === articleId))) {
+      showToast('L’articolo non è più disponibile.');
       return;
     }
     openLinkedArticle(articleId);
