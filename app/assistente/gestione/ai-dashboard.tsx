@@ -50,6 +50,8 @@ export default function AiDashboard() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!user) { window.location.assign('/sign-in'); return; }
+    // Consumi, quote e archivio delle domande sono riservati agli admin.
+    if (user.publicMetadata.role !== 'admin') { window.location.replace('/assistente'); return; }
     let active = true;
     void fetchStats().then(result => { if (active) apply(result); });
     return () => { active = false; };

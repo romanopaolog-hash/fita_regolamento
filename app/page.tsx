@@ -61,7 +61,7 @@ function getArticleSubtitle(article: { description?: string }) {
 }
 
 import InstallAppButton from './install-app-button';
-import OfficialSourcesPanel from './official-sources-panel';
+import { ArchivePicker, OfficialDocumentCard, useOfficialSources } from './official-sources-panel';
 import { ARTICLE_REPORT_MAX_LENGTH } from '../lib/article-report';
 import { uploadArticleMedia } from '../lib/article-media';
 import { getSectionTabs, hasSectionTab, SECTION_TAB_TYPES, type SectionTab, type SectionTabKind } from '../lib/section-tabs';
@@ -576,6 +576,9 @@ export default function FitaTaekwondoApp() {
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   // Su schermi larghi gli articoli si leggono in due colonne: indice a sinistra, articolo aperto a destra.
   const [readerArticleId, setReaderArticleId] = useState<string | null>(null);
+  // Documenti ufficiali: archivio per gli admin, solo quelli pubblicati per gli utenti.
+  const officialSources = useOfficialSources();
+  const [archivePickerOpen, setArchivePickerOpen] = useState(false);
   const isWideLayout = useSyncExternalStore(
     onChange => { const query = window.matchMedia('(min-width: 1024px)'); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); },
     () => window.matchMedia('(min-width: 1024px)').matches,
@@ -2006,6 +2009,11 @@ export default function FitaTaekwondoApp() {
   const isCurrentSectionUnavailable = Boolean((currentSection as any)?.hidden) && !(isAccountAdmin && adminMode);
   const currentArticles = currentSection?.subsections.filter(article => (article.tabId ?? 'rules') === activeTab?.id) ?? [];
   const currentDocuments = currentSection?.documents?.filter(document => (document.tabId ?? 'materials') === activeTab?.id) ?? [];
+  const currentOfficialLinks: Array<{ sourceId: string; tabId?: string }> = (((currentSection as any)?.officialDocuments as any[]) ?? [])
+    .filter(item => typeof item?.sourceId === 'string' && (item.tabId ?? 'materials') === activeTab?.id);
+  const currentOfficialDocuments = currentOfficialLinks
+    .map(item => officialSources?.find(source => source.id === item.sourceId))
+    .filter((source): source is NonNullable<typeof source> => Boolean(source));
   const currentShowcaseVideos = currentSection?.showcaseVideos?.filter(video => (video.tabId ?? 'showcase') === activeTab?.id) ?? [];
   const availableShowcaseGroups = [...new Set(currentShowcaseVideos.map(showcaseGroupName))];
   const savedShowcaseGroupOrder = currentSection?.videoGroupOrderByTab?.[activeTab?.id ?? '']
@@ -2482,7 +2490,8 @@ export default function FitaTaekwondoApp() {
                     {visibleTabs.map(tab => {
                       const Icon = tab.kind === 'rules' ? BookOpen : tab.kind === 'showcase' ? Video : Download;
                       const count = tab.kind === 'materials'
-                        ? currentSection.documents?.filter(document => (document.tabId ?? 'materials') === tab.id).length ?? 0
+                        ? (currentSection.documents?.filter(document => (document.tabId ?? 'materials') === tab.id).length ?? 0)
+                          + (((currentSection as any).officialDocuments as any[] | undefined) ?? []).filter(item => (item.tabId ?? 'materials') === tab.id && officialSources?.some(source => source.id === item.sourceId)).length
                         : null;
                       return (
                         <button
@@ -2875,21 +2884,58 @@ export default function FitaTaekwondoApp() {
 
               {activeTabMode === 'materials' && (
                 <div className="space-y-3">
-                  <OfficialSourcesPanel sectionId={currentSection.id} isAdmin={isAccountAdmin} />
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-[#0B1B3D] uppercase">{activeTab.title}</h3>
                     {user && user.role === 'admin' && adminMode && (
-                      <button onClick={() => setIsDocModalOpen(true)} className="px-3 py-1 rounded-lg bg-[#0B1B3D] text-white font-bold text-xs">
-                        + Carica File
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setArchivePickerOpen(true)} className="px-3 py-1 rounded-lg border border-slate-300 bg-white text-[#0B1B3D] font-bold text-xs hover:bg-slate-50">
+                          + Dall’archivio ufficiale
+                        </button>
+                        <button onClick={() => setIsDocModalOpen(true)} className="px-3 py-1 rounded-lg bg-[#0B1B3D] text-white font-bold text-xs">
+                          + Carica File
+                        </button>
+                      </div>
                     )}
                   </div>
 
-                  {currentDocuments.length === 0 ? (
+                  {currentOfficialDocuments.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {currentOfficialDocuments.map(source => (
+                        <OfficialDocumentCard
+                          key={source.id}
+                          source={source}
+                          onRemove={isAccountAdmin && adminMode ? () => {
+                            if (!confirm(`Togliere “${source.title}” da questa sezione? Il documento resta nell’archivio ufficiale.`)) return;
+                            setSections(prev => prev.map(section => section.id === currentSection.id
+                              ? { ...section, officialDocuments: ((section as any).officialDocuments || []).filter((item: any) => !(item.sourceId === source.id && (item.tabId ?? 'materials') === activeTab.id)) }
+                              : section));
+                            showToast('Documento tolto dalla sezione.');
+                          } : undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {archivePickerOpen && (
+                    <ArchivePicker
+                      sources={officialSources}
+                      excluded={new Set(currentOfficialLinks.map(item => item.sourceId))}
+                      onClose={() => setArchivePickerOpen(false)}
+                      onPick={source => {
+                        setSections(prev => prev.map(section => section.id === currentSection.id
+                          ? { ...section, officialDocuments: [...((section as any).officialDocuments || []), { sourceId: source.id, tabId: activeTab.id }] }
+                          : section));
+                        setArchivePickerOpen(false);
+                        showToast('Documento pubblicato nella sezione.');
+                      }}
+                    />
+                  )}
+
+                  {currentDocuments.length === 0 && currentOfficialDocuments.length === 0 ? (
                     <div className="bg-white p-8 text-center rounded-xl border border-slate-200 text-xs text-slate-500">
                       Nessun documento caricato.
                     </div>
-                  ) : (
+                  ) : currentDocuments.length === 0 ? null : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {currentDocuments.map((doc) => (
                         <div key={doc.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-start gap-3">
