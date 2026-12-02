@@ -11,6 +11,8 @@ import { publishedSourceIds } from './visible-articles';
 /** Limiti giornalieri per utente (modificabili da Render). */
 export const CHAT_DAILY_LIMIT = Number(process.env.CHAT_DAILY_LIMIT) || 30;
 export const TRANSCRIPTION_DAILY_LIMIT = Number(process.env.TRANSCRIPTION_DAILY_LIMIT) || 30;
+/** Giorni di conservazione dei contatori giornalieri per utente. */
+const COUNTER_DAYS = 7;
 
 const CHUNK_SIZE = 1400;
 const CHUNK_OVERLAP = 200;
@@ -300,6 +302,9 @@ async function buildAnswer(question: string): Promise<ChatAnswer> {
 export async function consumeDailyQuota(userId: string, kind: 'question' | 'transcription') {
   const { data, error } = await supabaseAdmin().rpc('bump_chat_daily', { p_user: userId, p_kind: kind });
   if (error) throw error;
+  // I contatori servono solo per il limite del giorno: si tengono 7 giorni (informativa privacy).
+  const cutoff = new Date(Date.now() - COUNTER_DAYS * 86_400_000).toISOString().slice(0, 10);
+  await supabaseAdmin().from('chat_daily').delete().lt('day', cutoff);
   const limit = kind === 'question' ? CHAT_DAILY_LIMIT : TRANSCRIPTION_DAILY_LIMIT;
   return { allowed: (data as number) <= limit, used: data as number, limit };
 }

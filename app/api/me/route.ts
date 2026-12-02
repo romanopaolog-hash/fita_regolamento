@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from '../../../lib/legal';
 import { accountsClient, auth, supabaseSession } from '../../../lib/auth-server';
 import { purgeAccountData } from '../../../lib/account-data';
 import { getAccountRegion } from '../../../lib/account-preferences';
@@ -26,7 +27,14 @@ export async function PATCH(request: Request) {
   try {
     const { userId } = await auth();
     if (!userId) return fail('Accesso richiesto.', 401);
-    const body = await request.json() as { region?: unknown; notificationsEnabled?: unknown; password?: unknown };
+    const body = await request.json() as { region?: unknown; notificationsEnabled?: unknown; password?: unknown; acceptLegal?: unknown };
+
+    // Accettazione della nuova versione di informativa e termini: si registrano versione e momento.
+    if (body.acceptLegal === LEGAL_VERSION) {
+      const { error } = await supabaseAdmin().from('profiles')
+        .update({ legal_version: LEGAL_VERSION, legal_accepted_at: new Date().toISOString() }).eq('id', userId);
+      if (error) throw error;
+    }
 
     if (body.password !== undefined) {
       if (!validPassword(body.password)) return fail(`La password deve avere almeno ${MIN_PASSWORD} caratteri.`, 400);
