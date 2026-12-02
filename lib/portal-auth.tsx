@@ -7,7 +7,7 @@ import Link from 'next/link';
 
 type Metadata = {
   publicMetadata: { role?: 'user' | 'admin'; approvalStatus?: 'pending' | 'approved' | 'rejected' };
-  unsafeMetadata: { region?: string; notificationsEnabled?: boolean };
+  unsafeMetadata: { region?: string; notificationsEnabled?: boolean; legalAcceptedVersion?: string; legalAcceptedAt?: string };
 };
 type AccountData = Metadata & {
   id: string;
