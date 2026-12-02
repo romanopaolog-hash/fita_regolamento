@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ExternalLink, FileText, History } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, FileText, History, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 import DiscoveryPanel from './discovery-panel';
 
@@ -34,6 +34,7 @@ const STATUS: Record<Status, { label: string; className: string }> = {
 const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm text-slate-800';
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60';
 const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const secondaryWhite = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
 const formatDate = (value: string | null) =>
   value ? new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -71,6 +72,11 @@ async function fetchSources(): Promise<{ sources: Source[]; isAdmin: boolean } |
   return { sources: result.sources, isAdmin: Boolean(result.isAdmin) };
 }
 
+type Tab = 'review' | 'current' | 'all';
+const BODY_BADGE: Record<string, string> = {
+  WT: 'bg-[#0B1B3D] text-white', FITA: 'bg-[#A60F2D] text-white', ETU: 'bg-slate-700 text-white', altro: 'bg-slate-200 text-slate-700',
+};
+
 export default function SourcesCenter() {
   const { isLoaded, user } = useUser();
   const [sources, setSources] = useState<Source[]>([]);
@@ -81,6 +87,8 @@ export default function SourcesCenter() {
   const [bodyFilter, setBodyFilter] = useState('');
   const [disciplineFilter, setDisciplineFilter] = useState('');
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [panel, setPanel] = useState<'discover' | 'new' | null>(null);
   const [publications, setPublications] = useState<Map<string, string[]>>(new Map());
 
   const apply = useCallback((result: Awaited<ReturnType<typeof fetchSources>>) => {
@@ -100,85 +108,127 @@ export default function SourcesCenter() {
     return () => { active = false; };
   }, [isLoaded, user, apply]);
 
+  const hasDraft = (source: Source) => source.versions.some(v => v.status === 'draft');
+  const hasCurrent = (source: Source) => source.versions.some(v => v.status === 'current');
+  const counts = {
+    review: sources.filter(hasDraft).length,
+    current: sources.filter(hasCurrent).length,
+    all: sources.length,
+  };
+  // Si apre su "Da revisionare" se c'è qualcosa da controllare.
+  const activeTab: Tab = tab ?? (counts.review > 0 ? 'review' : 'all');
+
   const visible = useMemo(() => {
     const words = query.trim().toLowerCase();
     return sources.filter(source =>
-      (!bodyFilter || source.body === bodyFilter)
+      (activeTab === 'all' || (activeTab === 'review' ? hasDraft(source) : hasCurrent(source)))
+      && (!bodyFilter || source.body === bodyFilter)
       && (!disciplineFilter || source.discipline === disciplineFilter)
       && (!words || source.title.toLowerCase().includes(words)));
-  }, [sources, bodyFilter, disciplineFilter, query]);
-
-  const drafts = sources.reduce((count, source) => count + source.versions.filter(v => v.status === 'draft').length, 0);
+  }, [sources, activeTab, bodyFilter, disciplineFilter, query]);
 
   const done = async (text: string) => { setMessage(text); await load(); };
 
   if (!isLoaded || loading) return <main className="mx-auto w-full max-w-5xl p-6 text-sm text-slate-600">Caricamento documenti…</main>;
 
+  const tabs: Array<{ id: Tab; label: string }> = [
+    { id: 'review', label: 'Da revisionare' }, { id: 'current', label: 'In vigore' }, { id: 'all', label: 'Tutti' },
+  ];
+
   return (
-    <main className="min-h-screen bg-[#F4F6F9] px-4 py-6 text-slate-800">
-      <div className="mx-auto w-full max-w-5xl space-y-4">
-        <header className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Area riservata admin</p>
-            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Archivio documenti ufficiali</h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Qui arrivano i regolamenti importati e restano visibili solo agli admin. Per mostrarli agli utenti apri la sezione, scheda Documenti, e usa “+ Dall’archivio ufficiale”: solo allora diventano anche una fonte dell’assistente AI.
+    <main className="min-h-screen bg-[#F4F6F9] px-3 py-4 text-slate-800 sm:px-4 sm:py-6">
+      <div className="mx-auto w-full max-w-5xl space-y-3">
+        <header className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-5 sm:py-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#A60F2D]">Area riservata admin</p>
+            <h1 className="text-xl font-black text-[#0B1B3D] sm:text-2xl">Archivio documenti ufficiali</h1>
+            <p className="mt-0.5 max-w-2xl text-sm text-slate-600">
+              I regolamenti importati restano qui. Gli utenti e l’assistente AI li vedono solo dopo l’approvazione e la pubblicazione in una sezione (scheda Documenti › “+ Dall’archivio ufficiale”).
             </p>
           </div>
-          <Link href="/" className={primary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Torna al portale</Link>
+          <Link href="/" className={secondary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Portale</Link>
         </header>
 
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
-
-        {isAdmin && (
-          <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-6">
-            <h2 className="text-lg font-bold text-[#0B1B3D]">Gestione (admin)</h2>
-            <p className="text-sm text-slate-700">
-              Crea un documento, poi importa i suoi PDF come bozze. Approvando una bozza diventa la versione in vigore e la precedente passa allo storico; gli utenti la vedono nelle sezioni in cui il documento è pubblicato.
-              {drafts > 0 && <strong> Bozze da revisionare: {drafts}.</strong>}
-            </p>
-            <NewSourceForm onDone={done} />
-          </section>
-        )}
-        {isAdmin && <DiscoveryPanel onDone={done} />}
-
-        <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Cerca per titolo…" aria-label="Cerca per titolo" className="min-h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm" />
-          <select value={bodyFilter} onChange={event => setBodyFilter(event.target.value)} aria-label="Ente" className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
-            <option value="">Tutti gli enti</option>
-            {Object.entries(BODIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <select value={disciplineFilter} onChange={event => setDisciplineFilter(event.target.value)} aria-label="Disciplina" className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
-            <option value="">Tutte le discipline</option>
-            {Object.entries(DISCIPLINES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </section>
-
-        {visible.length === 0 && (
-          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-            {sources.length === 0 ? 'Non ci sono ancora documenti ufficiali.' : 'Nessun documento corrisponde ai filtri.'}
+        {message && (
+          <p role="status" className="flex items-start justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <span>{message}</span>
+            <button type="button" onClick={() => setMessage('')} aria-label="Chiudi messaggio" className="shrink-0 text-emerald-700 hover:text-emerald-900"><X className="h-4 w-4" /></button>
           </p>
         )}
 
-        {visible.map(source => (
-          <SourceCard key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.get(source.id) ?? []} onDone={done} onError={setError} />
-        ))}
+        {isAdmin && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setPanel(value => value === 'discover' ? null : 'discover')} aria-expanded={panel === 'discover'}
+              className={panel === 'discover' ? primary : secondaryWhite}>
+              <Search className="h-4 w-4" aria-hidden="true" /> Cerca nuovi documenti
+            </button>
+            <button type="button" onClick={() => setPanel(value => value === 'new' ? null : 'new')} aria-expanded={panel === 'new'}
+              className={panel === 'new' ? primary : secondaryWhite}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Nuovo documento
+            </button>
+          </div>
+        )}
+        {isAdmin && panel === 'discover' && <DiscoveryPanel onDone={async text => { await done(text); setTab('review'); }} onClose={() => setPanel(null)} />}
+        {isAdmin && panel === 'new' && <NewSourceForm onDone={async text => { setPanel(null); await done(text); }} onClose={() => setPanel(null)} />}
+
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-2 border-b border-slate-200 p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div role="tablist" aria-label="Stato dei documenti" className="flex w-full rounded-lg bg-slate-100 p-1 text-sm lg:w-auto">
+              {tabs.map(item => (
+                <button key={item.id} type="button" role="tab" aria-selected={activeTab === item.id} onClick={() => setTab(item.id)}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors lg:flex-none ${activeTab === item.id ? 'bg-white text-[#0B1B3D] shadow-sm' : 'text-slate-600 hover:text-[#0B1B3D]'}`}>
+                  {item.label}
+                  <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${activeTab === item.id ? (item.id === 'review' && counts.review ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600') : 'bg-slate-200/70 text-slate-600'}`}>{counts[item.id]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+                <span className="sr-only">Cerca per titolo</span>
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Cerca per titolo…" className="h-9 w-full rounded-lg border border-slate-300 pr-3 pl-8 text-sm" />
+              </label>
+              <select value={bodyFilter} onChange={event => setBodyFilter(event.target.value)} aria-label="Ente" className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <option value="">Tutti gli enti</option>
+                {Object.entries(BODIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <select value={disciplineFilter} onChange={event => setDisciplineFilter(event.target.value)} aria-label="Disciplina" className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <option value="">Tutte le discipline</option>
+                {Object.entries(DISCIPLINES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {visible.length === 0 ? (
+            <p className="p-8 text-center text-sm text-slate-500">
+              {sources.length === 0 ? 'L’archivio è vuoto: usa “Cerca nuovi documenti” o “Nuovo documento”.'
+                : activeTab === 'review' && counts.review === 0 ? 'Nessuna bozza da revisionare.' : 'Nessun documento corrisponde ai filtri.'}
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {visible.map(source => (
+                <SourceRow key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.get(source.id) ?? []} onDone={done} onError={setError} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </main>
   );
 }
 
-function SourceCard({ source, isAdmin, publishedIn, onDone, onError }: {
+function SourceRow({ source, isAdmin, publishedIn, onDone, onError }: {
   source: Source; isAdmin: boolean; publishedIn: string[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
 }) {
-  const [showHistory, setShowHistory] = useState(false);
+  const [open, setOpen] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const current = source.versions.find(v => v.status === 'current');
   const previous = source.versions.filter(v => v.status === 'superseded');
   const review = source.versions.filter(v => v.status === 'draft');
   const rejected = source.versions.filter(v => v.status === 'rejected');
   const canDelete = isAdmin && !current && previous.length === 0;
+  const latest = review[0] ?? current;
 
   const remove = async () => {
     if (!window.confirm(`Eliminare "${source.title}" e le sue bozze?`)) return;
@@ -187,70 +237,89 @@ function SourceCard({ source, isAdmin, publishedIn, onDone, onError }: {
   };
 
   return (
-    <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{BODIES[source.body] ?? source.body} · {DISCIPLINES[source.discipline] ?? source.discipline}</p>
-          <h2 className="text-lg font-bold text-[#0B1B3D]">{source.title}</h2>
-          <p className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-semibold ${publishedIn.length ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-            {publishedIn.length ? `Pubblicato in: ${publishedIn.join(', ')}` : 'Solo in archivio: non visibile agli utenti'}
-          </p>
+    <li className={open ? 'bg-slate-50/60' : ''}>
+      <div className="flex items-start gap-3 px-3 py-3 sm:px-4">
+        <span className={`mt-0.5 inline-flex h-6 min-w-11 shrink-0 items-center justify-center rounded px-1.5 text-[11px] font-black ${BODY_BADGE[source.body] ?? BODY_BADGE.altro}`}>
+          {source.body === 'altro' ? 'ALTRO' : source.body}
+        </span>
+        <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} className="min-w-0 flex-1 text-left">
+          <span className="block [overflow-wrap:anywhere] text-sm font-bold text-[#0B1B3D]">{source.title}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+            <span>{DISCIPLINES[source.discipline] ?? source.discipline}</span>
+            {latest && <><span aria-hidden="true">·</span><span>{latest.versionLabel}</span></>}
+            {review.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{review.length === 1 ? 'Bozza' : `${review.length} bozze`}</span>}
+            {current && <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-900">In vigore</span>}
+            <span className={`rounded-full px-2 py-0.5 font-semibold ${publishedIn.length ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
+              {publishedIn.length ? `Pubblicato in ${publishedIn.join(', ')}` : 'Solo in archivio'}
+            </span>
+          </span>
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {latest && (
+            <a href={`/api/sources/file?version=${latest.id}`} target="_blank" rel="noopener" aria-label={`Apri il PDF di ${source.title}`} title="Apri il PDF"
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            </a>
+          )}
+          <button type="button" onClick={() => setOpen(value => !value)} aria-label={open ? 'Chiudi i dettagli' : 'Apri i dettagli'} aria-expanded={open}
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
         </div>
-        {source.officialUrl && (
-          <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 underline">
-            Pagina ufficiale <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-        )}
       </div>
 
-      {current
-        ? <VersionRow version={current} />
-        : <p className="text-sm text-slate-600">Nessuna versione in vigore{isAdmin && review.length > 0 ? ': approva una bozza.' : '.'}</p>}
-
-      {previous.length > 0 && (
-        <div>
-          <button type="button" onClick={() => setShowHistory(value => !value)} className={secondary} aria-expanded={showHistory}>
-            <History className="h-4 w-4" aria-hidden="true" /> {showHistory ? 'Nascondi' : 'Mostra'} versioni precedenti ({previous.length})
-          </button>
-          {showHistory && <div className="mt-2 space-y-2">{previous.map(v => <VersionRow key={v.id} version={v} />)}</div>}
-        </div>
-      )}
-
-      {isAdmin && (
-        <div className="space-y-2 border-t border-slate-200 pt-3">
-          {review.map(v => <DraftReview key={v.id} version={v} onDone={onDone} onError={onError} />)}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setShowImport(value => !value)} className={secondary} aria-expanded={showImport}>
-              <FileText className="h-4 w-4" aria-hidden="true" /> {showImport ? 'Chiudi importazione' : 'Importa nuova versione'}
-            </button>
-            {canDelete && <button type="button" onClick={remove} className={`${secondary} text-red-700`}>Elimina documento</button>}
-          </div>
+      {open && (
+        <div className="space-y-3 px-3 pb-4 sm:pl-[4.75rem] sm:pr-4">
+          {isAdmin && review.map(v => <DraftReview key={v.id} version={v} onDone={onDone} onError={onError} />)}
+          {current && <VersionRow version={current} />}
+          {!current && review.length === 0 && <p className="text-sm text-slate-600">Nessuna versione in vigore.</p>}
+          {previous.length > 0 && (
+            <details className="rounded-lg border border-slate-200 bg-white">
+              <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-700">
+                <History className="h-4 w-4" aria-hidden="true" /> Versioni precedenti ({previous.length})
+              </summary>
+              <div className="space-y-2 border-t border-slate-200 p-2">{previous.map(v => <VersionRow key={v.id} version={v} />)}</div>
+            </details>
+          )}
+          {isAdmin && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setShowImport(value => !value)} className={secondaryWhite} aria-expanded={showImport}>
+                <Upload className="h-4 w-4" aria-hidden="true" /> {showImport ? 'Chiudi importazione' : 'Importa nuova versione'}
+              </button>
+              {source.officialUrl && (
+                <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className={secondaryWhite}>
+                  Pagina ufficiale <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+              {canDelete && <button type="button" onClick={remove} className={`${secondaryWhite} text-red-700 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /> Elimina</button>}
+            </div>
+          )}
           {showImport && <ImportForm source={source} onDone={async text => { setShowImport(false); await onDone(text); }} />}
           {rejected.length > 0 && <p className="text-xs text-slate-500">Bozze scartate: {rejected.map(v => v.versionLabel).join(', ')}.</p>}
         </div>
       )}
-    </article>
+    </li>
   );
 }
 
 function VersionRow({ version }: { version: Version }) {
   const status = STATUS[version.status];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
           {version.versionLabel}
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${status.className}`}>{status.label}</span>
         </p>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-slate-500">
           {version.effectiveDate ? `In vigore dal ${formatDate(version.effectiveDate)} · ` : ''}
           {version.pageCount === 1 ? '1 pagina' : `${version.pageCount} pagine`} · {formatSize(version.fileSize)}
+          {version.emptyPages > 0 && <span className="font-semibold text-amber-800"> · {version.emptyPages} senza testo</span>}
         </p>
-        {version.notes && <p className="mt-1 text-xs text-slate-600">{version.notes}</p>}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <a href={`/api/sources/file?version=${version.id}`} target="_blank" rel="noopener" className={secondary}>Apri PDF</a>
-        <a href={`/api/sources/file?version=${version.id}&download=1`} className={secondary}>Scarica</a>
+      <div className="flex gap-1 text-sm">
+        <a href={`/api/sources/file?version=${version.id}`} target="_blank" rel="noopener" className="rounded-lg px-2.5 py-1.5 font-semibold text-[#0B1B3D] hover:bg-slate-100">Apri</a>
+        <a href={`/api/sources/file?version=${version.id}&download=1`} className="rounded-lg px-2.5 py-1.5 font-semibold text-[#0B1B3D] hover:bg-slate-100">Scarica</a>
       </div>
     </div>
   );
@@ -271,7 +340,7 @@ function DraftReview({ version, onDone, onError }: {
 
   const review = async (action: 'approve' | 'reject') => {
     const question = action === 'approve'
-      ? `Approvare "${version.versionLabel}"? Diventerà la versione in vigore, visibile a tutti.`
+      ? `Approvare "${version.versionLabel}"? Diventa la versione in vigore; gli utenti la vedranno nelle sezioni in cui il documento è pubblicato.`
       : `Scartare "${version.versionLabel}"? Il PDF verrà eliminato.`;
     if (!window.confirm(question)) return;
     setBusy(true);
@@ -285,15 +354,16 @@ function DraftReview({ version, onDone, onError }: {
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5">
       <VersionRow version={version} />
+      {version.notes && <p className="px-1 text-xs text-slate-600">{version.notes}</p>}
       {version.emptyPages > 0 && (
-        <p className="text-xs font-semibold text-amber-900">
-          Attenzione: {version.emptyPages} pagine su {version.pageCount} non contengono testo (probabilmente scansioni). Si leggono nel PDF ma non saranno utilizzabili per ricerca e citazioni.
+        <p className="px-1 text-xs font-semibold text-amber-900">
+          {version.emptyPages} pagine su {version.pageCount} non contengono testo (probabilmente scansioni): l’assistente AI non potrà usarle.
         </p>
       )}
       {preview && (
-        <div className="space-y-2 rounded-lg bg-white p-3 text-xs text-slate-700">
+        <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg bg-white p-3 text-xs text-slate-700">
           {preview.emptyPageNumbers.length > 0 && <p>Pagine senza testo: {preview.emptyPageNumbers.join(', ')}.</p>}
           {preview.sample.length === 0 && <p>Nessun testo estratto.</p>}
           {preview.sample.map(item => (
@@ -302,16 +372,15 @@ function DraftReview({ version, onDone, onError }: {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {!preview && <button type="button" onClick={loadPreview} className={secondary}>Controlla il testo estratto</button>}
-        <button type="button" disabled={busy} onClick={() => review('approve')} className={primary}>Approva e pubblica</button>
-        <button type="button" disabled={busy} onClick={() => review('reject')} className={`${secondary} text-red-700`}>Scarta</button>
+        <button type="button" disabled={busy} onClick={() => review('approve')} className={primary}><Check className="h-4 w-4" aria-hidden="true" /> Approva</button>
+        {!preview && <button type="button" onClick={loadPreview} className={secondaryWhite}>Controlla il testo</button>}
+        <button type="button" disabled={busy} onClick={() => review('reject')} className={`${secondaryWhite} text-red-700 hover:bg-red-50`}>Scarta</button>
       </div>
     </div>
   );
 }
 
-function NewSourceForm({ onDone }: { onDone: (text: string) => Promise<void> }) {
-  const [open, setOpen] = useState(false);
+function NewSourceForm({ onDone, onClose }: { onDone: (text: string) => Promise<void>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -326,8 +395,7 @@ function NewSourceForm({ onDone }: { onDone: (text: string) => Promise<void> }) 
         title: data.get('title'), body: data.get('body'), discipline: data.get('discipline'), officialUrl: data.get('officialUrl') || null,
       });
       form.reset();
-      setOpen(false);
-      await onDone('Documento creato. Ora importa il suo PDF.');
+      await onDone('Documento creato: aprilo nell’elenco e importa il suo PDF.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Creazione non riuscita.');
     } finally {
@@ -335,10 +403,9 @@ function NewSourceForm({ onDone }: { onDone: (text: string) => Promise<void> }) 
     }
   };
 
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className={primary}>Nuovo documento</button>;
-
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 sm:p-5">
+      <h2 className="text-base font-bold text-[#0B1B3D] sm:col-span-2">Nuovo documento</h2>
       <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Titolo
         <input name="title" required maxLength={200} placeholder="Es. Competition Rules & Interpretation" className={input} />
       </label>
@@ -358,7 +425,7 @@ function NewSourceForm({ onDone }: { onDone: (text: string) => Promise<void> }) 
       {error && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">{error}</p>}
       <div className="flex gap-2 sm:col-span-2">
         <button type="submit" disabled={busy} className={primary}>{busy ? 'Creazione…' : 'Crea documento'}</button>
-        <button type="button" onClick={() => setOpen(false)} className={secondary}>Annulla</button>
+        <button type="button" onClick={onClose} className={secondary}>Annulla</button>
       </div>
     </form>
   );
