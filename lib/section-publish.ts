@@ -10,6 +10,20 @@ import { SourceError } from './sources';
 // direttamente dall'archivio. Scrive nello stesso contenuto condiviso degli articoli, con il
 // controllo di versione: se qualcuno ha salvato nel frattempo, rilegge e riprova.
 
+/** Toglie un documento da tutte le sezioni in cui è pubblicato (prima di eliminarlo). */
+export async function unpublishEverywhere(sourceId: string, userId: string) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { sections, etag } = await readArticles();
+    if (!sections) return;
+    if (!sections.some(section => officialDocuments(section).some(link => link.sourceId === sourceId))) return;
+    const updated: ArticleSection[] = sections.map(section => ({
+      ...section, officialDocuments: officialDocuments(section).filter(link => link.sourceId !== sourceId),
+    }));
+    if (await saveContent('articles', { sections: updated, updatedAt: new Date().toISOString() }, etag, userId)) return;
+  }
+  throw new SourceError('Il portale è stato modificato nello stesso momento: riprova.', 409);
+}
+
 export async function setPublication(input: { sourceId: string; sectionId: string; tabId: string; publish: boolean; userId: string }) {
   if (input.publish) {
     const { data, error } = await supabaseAdmin().from('source_versions')

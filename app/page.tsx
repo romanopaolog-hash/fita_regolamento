@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { SignIn, useAuthActions, useUser } from '../lib/portal-auth';
+import { useRouter } from 'next/navigation';
 import { getAccountApprovalStatus } from '../lib/account-approval';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -532,6 +533,7 @@ function reconcileArticleSections(cloudSections: any[], deviceSections: any[], l
 }
 
 export default function FitaTaekwondoApp() {
+  const router = useRouter();
   const [sections, setSections] = useState(DEFAULT_SECTIONS);
   const [isSectionsLoaded, setIsSectionsLoaded] = useState(false);
   const articleSyncEtagRef = useRef<string | null>(null);
@@ -1745,12 +1747,14 @@ export default function FitaTaekwondoApp() {
     openLinkedArticle(articleId);
   }, [isSectionsLoaded, isAccountAdmin, sections]);
 
+  // /assistente porta qui con ?assistente=1: il pannello si apre una volta sola. Il parametro si toglie
+  // anche dallo stato del router, altrimenti tornando alla home l'assistente si riaprirebbe ogni volta.
   useEffect(() => {
     if (!isSectionsLoaded) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get('assistente') !== '1') return;
     url.searchParams.delete('assistente');
-    window.history.replaceState(window.history.state, '', url);
+    router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
     openAssistant();
   }, [isSectionsLoaded]);
 

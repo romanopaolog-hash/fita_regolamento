@@ -110,14 +110,14 @@ export async function createSource(input: { title: string; body: SourceBody; dis
   return data.id as string;
 }
 
-/** Elimina un documento solo se non è mai stato in vigore: lo storico pubblicato non si cancella. */
+/**
+ * Elimina un documento con tutte le sue versioni, anche quelle in vigore: file, testo delle pagine
+ * e indice dell'assistente AI. Prima va tolto dalle sezioni (vedi unpublishEverywhere).
+ */
 export async function deleteSource(sourceId: string) {
   const db = supabaseAdmin();
   const { data, error } = await db.from('source_versions').select('status, file_path').eq('source_id', sourceId);
   if (error) throw error;
-  if (data.some(row => row.status === 'current' || row.status === 'superseded')) {
-    throw new SourceError('Il documento ha versioni pubblicate e non può essere eliminato.', 409);
-  }
   const { error: deleteError } = await db.from('official_sources').delete().eq('id', sourceId);
   if (deleteError) throw deleteError;
   await removeFiles(data.map(row => row.file_path).filter((path): path is string => Boolean(path))).catch(() => {});

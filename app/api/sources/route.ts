@@ -6,6 +6,7 @@ import {
 } from '../../../lib/sources';
 import { readArticles } from '../../../lib/article-archive';
 import { publishedSourceIds } from '../../../lib/visible-articles';
+import { unpublishEverywhere } from '../../../lib/section-publish';
 
 // Documenti ufficiali. Gli admin vedono l'archivio completo (bozze e scarti compresi);
 // gli utenti solo i documenti pubblicati in una sezione visibile.
@@ -53,6 +54,8 @@ export async function DELETE(request: Request) {
   try {
     const { id } = await request.json() as { id?: unknown };
     if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) return fail('Documento non valido.', 400);
+    // Prima sparisce dalle sezioni, poi si cancellano file, testo e indice dell'AI.
+    await unpublishEverywhere(id, access.userId);
     await deleteSource(id);
     return Response.json({ ok: true }, { headers: noStore });
   } catch (error) {
