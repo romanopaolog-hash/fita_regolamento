@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, ChevronDown, ExternalLink, FileText, History, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, FileText, History, Loader2, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
+import { getSectionTabs, type SectionTab } from '../../lib/section-tabs';
 import DiscoveryPanel from './discovery-panel';
+import ImportQueuePanel from './import-queue-panel';
 
 // Archivio dei documenti ufficiali (WT, FITA, ETU), solo per gli admin: importazione, revisione e approvazione.
 // Un documento arriva agli utenti (e all'assistente AI) solo quando un admin lo pubblica in una sezione.
@@ -49,20 +51,31 @@ async function send(url: string, method: string, body: unknown) {
   return result;
 }
 
-/** Sezioni in cui ogni documento è pubblicato (sourceId → titoli delle sezioni). */
-async function fetchPublications(): Promise<Map<string, string[]>> {
+/** Scheda Documenti di una sezione del portale, dove si può pubblicare un documento. */
+type Placement = { sectionId: string; tabId: string; label: string };
+
+/** Dove ogni documento è pubblicato e tutte le schede Documenti disponibili. */
+async function fetchPublications(): Promise<{ bySource: Map<string, Placement[]>; targets: Placement[] }> {
   const response = await fetch('/api/articles', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
-  const result = await response?.json().catch(() => null) as { sections?: Array<{ title?: string; id: string; officialDocuments?: Array<{ sourceId?: string }> }> } | null;
-  const map = new Map<string, string[]>();
+  const result = await response?.json().catch(() => null) as {
+    sections?: Array<{ id: string; title?: string; hidden?: boolean; sectionTabs?: SectionTab[]; officialDocuments?: Array<{ sourceId?: string; tabId?: string }> }>;
+  } | null;
+  const bySource = new Map<string, Placement[]>();
+  const targets: Placement[] = [];
   for (const section of result?.sections ?? []) {
+    const title = section.title ?? section.id;
+    const tabs = getSectionTabs(section).filter(tab => tab.kind === 'materials' && !tab.archived);
+    for (const tab of tabs) {
+      targets.push({ sectionId: section.id, tabId: tab.id, label: `${tabs.length > 1 ? `${title} › ${tab.title}` : title}${section.hidden ? ' (sezione nascosta)' : ''}` });
+    }
     for (const item of section.officialDocuments ?? []) {
       if (typeof item?.sourceId !== 'string') continue;
-      const titles = map.get(item.sourceId) ?? [];
-      if (!titles.includes(section.title ?? section.id)) titles.push(section.title ?? section.id);
-      map.set(item.sourceId, titles);
+      const tabId = item.tabId ?? 'materials';
+      const target = targets.find(t => t.sectionId === section.id && t.tabId === tabId);
+      bySource.set(item.sourceId, [...(bySource.get(item.sourceId) ?? []), target ?? { sectionId: section.id, tabId, label: title }]);
     }
   }
-  return map;
+  return { bySource, targets };
 }
 
 async function fetchSources(): Promise<{ sources: Source[]; isAdmin: boolean } | { error: string }> {
@@ -89,7 +102,8 @@ export default function SourcesCenter() {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab | null>(null);
   const [panel, setPanel] = useState<'discover' | 'new' | null>(null);
-  const [publications, setPublications] = useState<Map<string, string[]>>(new Map());
+  const [publications, setPublications] = useState<{ bySource: Map<string, Placement[]>; targets: Placement[] }>({ bySource: new Map(), targets: [] });
+  const [queueKey, setQueueKey] = useState(0);
 
   const apply = useCallback((result: Awaited<ReturnType<typeof fetchSources>>) => {
     // L'archivio è riservato agli admin: gli utenti trovano i documenti dentro le sezioni.
@@ -99,6 +113,8 @@ export default function SourcesCenter() {
     setLoading(false);
   }, []);
   const load = useCallback(() => fetchSources().then(apply), [apply]);
+  // Aggiornamento silenzioso quando la coda produce una nuova bozza.
+  const reloadQuietly = useCallback(() => { void load(); }, [load]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -128,6 +144,11 @@ export default function SourcesCenter() {
   }, [sources, activeTab, bodyFilter, disciplineFilter, query]);
 
   const done = async (text: string) => { setMessage(text); await load(); };
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   if (!isLoaded || loading) return <main className="mx-auto w-full max-w-5xl p-6 text-sm text-slate-600">Caricamento documenti…</main>;
 
@@ -150,12 +171,16 @@ export default function SourcesCenter() {
         </header>
 
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        {message && (
-          <p role="status" className="flex items-start justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            <span>{message}</span>
-            <button type="button" onClick={() => setMessage('')} aria-label="Chiudi messaggio" className="shrink-0 text-emerald-700 hover:text-emerald-900"><X className="h-4 w-4" /></button>
-          </p>
-        )}
+        {/* Conferme come popup temporaneo, in basso: compaiono per qualche secondo e spariscono da sole. */}
+        <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+          {message && (
+            <p key={message} role="status" className="toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-xl bg-[#0B1B3D] py-2.5 pr-2 pl-3.5 text-sm text-white shadow-lg shadow-slate-900/20">
+              <Check className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span className="min-w-0">{message}</span>
+              <button type="button" onClick={() => setMessage('')} aria-label="Chiudi" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+            </p>
+          )}
+        </div>
 
         {isAdmin && (
           <div className="flex flex-wrap gap-2">
@@ -169,7 +194,14 @@ export default function SourcesCenter() {
             </button>
           </div>
         )}
-        {isAdmin && panel === 'discover' && <DiscoveryPanel onDone={async text => { await done(text); setTab('review'); }} onClose={() => setPanel(null)} />}
+        {isAdmin && panel === 'discover' && (
+          <DiscoveryPanel onClose={() => setPanel(null)} onQueued={added => {
+            setPanel(null);
+            setQueueKey(key => key + 1);
+            setMessage(added === 1 ? '1 documento in coda: il sito lo importa da solo.' : `${added} documenti in coda: il sito li importa da soli, uno alla volta.`);
+          }} />
+        )}
+        {isAdmin && <ImportQueuePanel refreshKey={queueKey} onImported={reloadQuietly} />}
         {isAdmin && panel === 'new' && <NewSourceForm onDone={async text => { setPanel(null); await done(text); }} onClose={() => setPanel(null)} />}
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -208,7 +240,7 @@ export default function SourcesCenter() {
           ) : (
             <ul className="divide-y divide-slate-200">
               {visible.map(source => (
-                <SourceRow key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.get(source.id) ?? []} onDone={done} onError={setError} />
+                <SourceRow key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.bySource.get(source.id) ?? []} targets={publications.targets} onDone={done} onError={setError} />
               ))}
             </ul>
           )}
@@ -218,8 +250,8 @@ export default function SourcesCenter() {
   );
 }
 
-function SourceRow({ source, isAdmin, publishedIn, onDone, onError }: {
-  source: Source; isAdmin: boolean; publishedIn: string[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
+function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
+  source: Source; isAdmin: boolean; publishedIn: Placement[]; targets: Placement[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -250,7 +282,7 @@ function SourceRow({ source, isAdmin, publishedIn, onDone, onError }: {
             {review.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{review.length === 1 ? 'Bozza' : `${review.length} bozze`}</span>}
             {current && <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-900">In vigore</span>}
             <span className={`rounded-full px-2 py-0.5 font-semibold ${publishedIn.length ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
-              {publishedIn.length ? `Pubblicato in ${publishedIn.join(', ')}` : 'Solo in archivio'}
+              {publishedIn.length ? `Pubblicato in ${publishedIn.map(p => p.label).join(', ')}` : 'Solo in archivio'}
             </span>
           </span>
         </button>
@@ -272,6 +304,7 @@ function SourceRow({ source, isAdmin, publishedIn, onDone, onError }: {
         <div className="space-y-3 px-3 pb-4 sm:pl-[4.75rem] sm:pr-4">
           {isAdmin && review.map(v => <DraftReview key={v.id} version={v} onDone={onDone} onError={onError} />)}
           {current && <VersionRow version={current} />}
+          {isAdmin && current && <PublishControl source={source} publishedIn={publishedIn} targets={targets} onDone={onDone} onError={onError} />}
           {!current && review.length === 0 && <p className="text-sm text-slate-600">Nessuna versione in vigore.</p>}
           {previous.length > 0 && (
             <details className="rounded-lg border border-slate-200 bg-white">
@@ -299,6 +332,60 @@ function SourceRow({ source, isAdmin, publishedIn, onDone, onError }: {
         </div>
       )}
     </li>
+  );
+}
+
+/** Pubblica il documento in vigore nella scheda Documenti di una sezione, o lo toglie. */
+function PublishControl({ source, publishedIn, targets, onDone, onError }: {
+  source: Source; publishedIn: Placement[]; targets: Placement[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
+}) {
+  const available = targets.filter(t => !publishedIn.some(p => p.sectionId === t.sectionId && p.tabId === t.tabId));
+  const [choice, setChoice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const key = (p: Placement) => `${p.sectionId}::${p.tabId}`;
+
+  const change = async (placement: Placement, publish: boolean) => {
+    if (!publish && !window.confirm(`Togliere “${source.title}” da ${placement.label}? Resta nell’archivio.`)) return;
+    setBusy(true);
+    try {
+      await send('/api/sources/publish', 'POST', { sourceId: source.id, sectionId: placement.sectionId, tabId: placement.tabId, publish });
+      setChoice('');
+      await onDone(publish ? `Pubblicato in ${placement.label}: ora è visibile a tutti.` : `Tolto da ${placement.label}.`);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Operazione non riuscita.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <p className="text-sm font-semibold text-[#0B1B3D]">Visibile agli utenti in</p>
+      {publishedIn.length === 0
+        ? <p className="mt-0.5 text-xs text-slate-500">Nessuna sezione: per ora resta solo nell’archivio.</p>
+        : (
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {publishedIn.map(placement => (
+              <li key={key(placement)} className="inline-flex items-center gap-1 rounded-full bg-blue-50 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-blue-800">
+                {placement.label}
+                <button type="button" disabled={busy} onClick={() => change(placement, false)} aria-label={`Togli da ${placement.label}`} className="grid h-5 w-5 place-items-center rounded-full hover:bg-blue-100 disabled:opacity-40"><X className="h-3 w-3" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      {available.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <select value={choice} onChange={event => setChoice(event.target.value)} aria-label="Sezione in cui pubblicare" className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm sm:flex-none">
+            <option value="">Scegli una sezione…</option>
+            {available.map(t => <option key={key(t)} value={key(t)}>{t.label}</option>)}
+          </select>
+          <button type="button" disabled={!choice || busy} onClick={() => { const target = available.find(t => key(t) === choice); if (target) void change(target, true); }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-40">
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Pubblica
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -340,7 +427,7 @@ function DraftReview({ version, onDone, onError }: {
 
   const review = async (action: 'approve' | 'reject') => {
     const question = action === 'approve'
-      ? `Approvare "${version.versionLabel}"? Diventa la versione in vigore; gli utenti la vedranno nelle sezioni in cui il documento è pubblicato.`
+      ? `Approvare "${version.versionLabel}"? Diventa la versione in vigore: poi potrai pubblicarla in una sezione dalla scheda “In vigore”.`
       : `Scartare "${version.versionLabel}"? Il PDF verrà eliminato.`;
     if (!window.confirm(question)) return;
     setBusy(true);

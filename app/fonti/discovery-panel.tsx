@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown, ExternalLink, Loader2, RefreshCw, Search, X } from 'lucide-react';
 
-// "Cerca nuovi documenti": legge WT, FITA e Comitato campano, propone i documenti nuovi
-// e li importa come bozze, uno alla volta, con l'avanzamento a schermo.
+// "Cerca nuovi documenti": legge WT, FITA e Comitato campano e propone i documenti nuovi.
+// Quelli scelti vanno nella coda di importazione: il server li scarica e li mette in archivio
+// come bozze, uno alla volta, anche se l'admin chiude la pagina.
 
 type Site = 'wt' | 'fita' | 'campania';
 type Candidate = {
@@ -21,7 +22,7 @@ const SITES: Array<{ id: Site; label: string; badge: string; short: string }> = 
   { id: 'campania', label: 'Comitato regionale Campania', short: 'CR', badge: 'bg-slate-200 text-slate-700' },
 ];
 
-export default function DiscoveryPanel({ onDone, onClose }: { onDone: (text: string) => Promise<void>; onClose: () => void }) {
+export default function DiscoveryPanel({ onQueued, onClose }: { onQueued: (added: number) => void; onClose: () => void }) {
   const [phase, setPhase] = useState<'idle' | 'scanning' | 'ready' | 'importing' | 'done'>('idle');
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [errors, setErrors] = useState<Array<{ site: Site; category: string; message: string }>>([]);
@@ -50,29 +51,22 @@ export default function DiscoveryPanel({ onDone, onClose }: { onDone: (text: str
     setPhase('ready');
   };
 
+  /** Mette in coda i documenti scelti: il server li importa da solo, uno alla volta. */
   const importSelected = async () => {
     const queue = candidates.filter(c => selected.has(c.url));
     if (!queue.length) return;
     setPhase('importing');
-    let imported = 0;
-    for (const [index, candidate] of queue.entries()) {
-      setProgress({ done: index, total: queue.length, current: candidate.title });
-      const { token, status: _status, ...data } = candidate;
-      const response = await fetch('/api/sources/discover', {
-        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'import', candidate: data, token }),
-      }).catch(() => null);
-      const result = await response?.json().catch(() => null) as (Outcome & { error?: string }) | null;
-      const outcome: Outcome = response?.ok && result?.result ? result : { result: 'error', reason: result?.error || 'Connessione non riuscita.' };
-      if (outcome.result === 'imported') imported += 1;
-      setOutcomes(current => ({ ...current, [candidate.url]: outcome }));
+    const response = await fetch('/api/sources/queue', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add', items: queue.map(({ token, status: _status, ...candidate }) => ({ candidate, token })) }),
+    }).catch(() => null);
+    const result = await response?.json().catch(() => null) as { added?: number; error?: string } | null;
+    if (!response?.ok) {
+      setMessage(result?.error || 'Non sono riuscito ad avviare l’importazione. Riprova.');
+      setPhase('ready');
+      return;
     }
-    setProgress({ done: queue.length, total: queue.length, current: '' });
-    setSelected(new Set());
-    setPhase('done');
-    await onDone(imported
-      ? `${imported === 1 ? 'Importato 1 documento' : `Importati ${imported} documenti`} come bozza: li trovi in “Da revisionare”.`
-      : 'Nessun documento importato.');
+    onQueued(result?.added ?? queue.length);
   };
 
   const shown = useMemo(() => candidates.filter(c => showKnown || c.status === 'new' || outcomes[c.url]), [candidates, showKnown, outcomes]);
@@ -171,7 +165,6 @@ export default function DiscoveryPanel({ onDone, onClose }: { onDone: (text: str
                           {items.filter(c => c.category === category).map(candidate => (
                             <CandidateRow key={candidate.url} candidate={candidate} outcome={outcomes[candidate.url]}
                               checked={selected.has(candidate.url)} disabled={candidate.status !== 'new' || phase === 'importing' || Boolean(outcomes[candidate.url])}
-                              importing={phase === 'importing' && progress.current === candidate.title && !outcomes[candidate.url]}
                               onToggle={() => setMany([candidate.url], !selected.has(candidate.url))} />
                           ))}
                         </ul>
@@ -185,24 +178,11 @@ export default function DiscoveryPanel({ onDone, onClose }: { onDone: (text: str
 
           {(phase === 'ready' || phase === 'importing') && newCount > 0 && (
             <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-5">
-              {phase === 'importing' ? (
-                <div role="status" className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#0B1B3D]">
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                      <span className="truncate">Importo {progress.done + 1} di {progress.total}: {progress.current}</span>
-                    </span>
-                    <span className="shrink-0 text-xs text-slate-500">non chiudere la pagina</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-[#0B1B3D] transition-[width] duration-500" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }} />
-                  </div>
-                </div>
-              ) : (
+              {(
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm text-slate-600"><strong className="text-[#0B1B3D]">{selected.size}</strong> {selected.size === 1 ? 'documento scelto' : 'documenti scelti'}</p>
-                  <button type="button" onClick={importSelected} disabled={selected.size === 0} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-40">
-                    Importa come bozze
+                  <p className="text-sm text-slate-600"><strong className="text-[#0B1B3D]">{selected.size}</strong> {selected.size === 1 ? 'documento scelto' : 'documenti scelti'} · il sito li importa da solo, puoi chiudere la pagina</p>
+                  <button type="button" onClick={importSelected} disabled={selected.size === 0 || phase === 'importing'} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0B1B3D] px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-40">
+                    {phase === 'importing' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Importa come bozze
                   </button>
                 </div>
               )}
@@ -214,8 +194,8 @@ export default function DiscoveryPanel({ onDone, onClose }: { onDone: (text: str
   );
 }
 
-function CandidateRow({ candidate, outcome, checked, disabled, importing, onToggle }: {
-  candidate: Candidate; outcome?: Outcome; checked: boolean; disabled: boolean; importing: boolean; onToggle: () => void;
+function CandidateRow({ candidate, outcome, checked, disabled, onToggle }: {
+  candidate: Candidate; outcome?: Outcome; checked: boolean; disabled: boolean; onToggle: () => void;
 }) {
   const known = candidate.status !== 'new';
   return (
@@ -234,7 +214,6 @@ function CandidateRow({ candidate, outcome, checked, disabled, importing, onTogg
             · originale <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         </p>
-        {importing && <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0B1B3D]"><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Download e lettura del testo…</p>}
         {outcome && (
           <p className={`mt-0.5 flex items-start gap-1 text-xs font-semibold ${outcome.result === 'imported' ? 'text-emerald-700' : outcome.result === 'skipped' ? 'text-slate-500' : 'text-red-700'}`}>
             {outcome.result === 'imported' && <Check className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
