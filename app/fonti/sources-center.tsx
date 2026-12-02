@@ -134,7 +134,7 @@ export default function SourcesCenter() {
   // Si apre su "Da revisionare" se c'è qualcosa da controllare.
   const activeTab: Tab = tab ?? (counts.review > 0 ? 'review' : 'all');
 
-  const visible = useMemo(() => {
+  const visibleList = useMemo(() => {
     const words = query.trim().toLowerCase();
     return sources.filter(source =>
       (activeTab === 'all' || (activeTab === 'review' ? hasDraft(source) : hasCurrent(source)))
@@ -142,8 +142,57 @@ export default function SourcesCenter() {
       && (!disciplineFilter || source.discipline === disciplineFilter)
       && (!words || source.title.toLowerCase().includes(words)));
   }, [sources, activeTab, bodyFilter, disciplineFilter, query]);
+  const visible = visibleList;
 
   const done = async (text: string) => { setMessage(text); await load(); };
+
+  // Selezione multipla: approvare o eliminare più documenti insieme.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const selectedVisible = visible.filter(source => selected.has(source.id));
+  const [bulk, setBulk] = useState<{ label: string; done: number; total: number } | null>(null);
+  const toggle = (id: string) => setSelected(current => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  /** Esegue un'azione su più documenti, uno alla volta, con l'avanzamento a schermo. */
+  const runBulk = async (label: string, items: Source[], action: (source: Source) => Promise<unknown>, doneText: (ok: number) => string) => {
+    let ok = 0;
+    const failed: string[] = [];
+    setBulk({ label, done: 0, total: items.length });
+    for (const [index, source] of items.entries()) {
+      try { await action(source); ok += 1; } catch { failed.push(source.title); }
+      setBulk({ label, done: index + 1, total: items.length });
+    }
+    setBulk(null);
+    setSelected(new Set());
+    if (failed.length) setError(`Non riuscito per: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` e altri ${failed.length - 5}` : ''}.`);
+    await done(doneText(ok));
+  };
+
+  const draftOf = (source: Source) => source.versions.find(v => v.status === 'draft');
+  const approveMany = async (items: Source[]) => {
+    const withDraft = items.filter(draftOf);
+    if (!withDraft.length) return;
+    if (!window.confirm(`Approvare ${withDraft.length === 1 ? 'la bozza selezionata' : `le ${withDraft.length} bozze selezionate`}? Diventano le versioni in vigore; poi potrai pubblicarle nelle sezioni.`)) return;
+    await runBulk('Approvazione', withDraft,
+      source => send('/api/sources/versions', 'PATCH', { versionId: draftOf(source)!.id, action: 'approve' }),
+      ok => ok === 1 ? '1 documento approvato.' : `${ok} documenti approvati.`);
+  };
+  const deleteMany = async (items: Source[], everything = false) => {
+    if (!items.length) return;
+    if (everything) {
+      const typed = window.prompt(`Stai per eliminare TUTTI i ${items.length} documenti dell’archivio, con le versioni in vigore, e toglierli dalle sezioni. L’assistente AI non li userà più e non si può annullare.\n\nScrivi ELIMINA per confermare.`);
+      if (typed?.trim().toUpperCase() !== 'ELIMINA') return;
+    } else {
+      const published = items.filter(source => source.versions.some(v => v.status === 'current' || v.status === 'superseded')).length;
+      if (!window.confirm(`Eliminare definitivamente ${items.length === 1 ? 'il documento selezionato' : `i ${items.length} documenti selezionati`}?${published ? ` ${published} ${published === 1 ? 'è in vigore' : 'sono in vigore'}: spariranno anche dalle sezioni e dall’assistente AI.` : ''} L’operazione non si può annullare.`)) return;
+    }
+    await runBulk('Eliminazione', items,
+      source => send('/api/sources', 'DELETE', { id: source.id }),
+      ok => ok === 1 ? '1 documento eliminato.' : `${ok} documenti eliminati.`);
+  };
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(''), 4500);
@@ -183,14 +232,23 @@ export default function SourcesCenter() {
         </div>
 
         {isAdmin && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <button type="button" onClick={() => setPanel(value => value === 'discover' ? null : 'discover')} aria-expanded={panel === 'discover'}
-              className={panel === 'discover' ? primary : secondaryWhite}>
-              <Search className="h-4 w-4" aria-hidden="true" /> Cerca nuovi documenti
+              className={`group flex items-center gap-3 rounded-xl px-4 py-3 text-left shadow-sm transition-colors ${panel === 'discover' ? 'bg-[#13285a] text-white ring-2 ring-[#0B1B3D]/30' : 'bg-[#0B1B3D] text-white hover:bg-[#13285a]'}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/15"><Search className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">Cerca nuovi documenti</span>
+                <span className="block text-xs text-slate-300">Controlla World Taekwondo, FITA e Comitato campano e importa i regolamenti che mancano</span>
+              </span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-slate-300 transition-transform ${panel === 'discover' ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             <button type="button" onClick={() => setPanel(value => value === 'new' ? null : 'new')} aria-expanded={panel === 'new'}
-              className={panel === 'new' ? primary : secondaryWhite}>
-              <Plus className="h-4 w-4" aria-hidden="true" /> Nuovo documento
+              className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-sm transition-colors ${panel === 'new' ? 'border-[#0B1B3D]/40 bg-slate-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-[#0B1B3D]"><Plus className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-[#0B1B3D]">Carica un PDF</span>
+                <span className="block text-xs text-slate-500">Aggiungi a mano un documento dal computer</span>
+              </span>
             </button>
           </div>
         )}
@@ -238,20 +296,71 @@ export default function SourcesCenter() {
                 : activeTab === 'review' && counts.review === 0 ? 'Nessuna bozza da revisionare.' : 'Nessun documento corrisponde ai filtri.'}
             </p>
           ) : (
-            <ul className="divide-y divide-slate-200">
-              {visible.map(source => (
-                <SourceRow key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.bySource.get(source.id) ?? []} targets={publications.targets} onDone={done} onError={setError} />
-              ))}
-            </ul>
+            <>
+              {isAdmin && (
+                <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm sm:px-4">
+                  <input id="select-all" type="checkbox" disabled={Boolean(bulk)}
+                    checked={visible.every(source => selected.has(source.id))}
+                    ref={box => { if (box) box.indeterminate = visible.some(source => selected.has(source.id)) && !visible.every(source => selected.has(source.id)); }}
+                    onChange={event => setSelected(event.target.checked ? new Set(visible.map(source => source.id)) : new Set())}
+                    className="h-4 w-4 accent-[#0B1B3D]" />
+                  <label htmlFor="select-all" className="cursor-pointer font-semibold text-slate-700">Seleziona tutti ({visible.length})</label>
+                  {selectedVisible.length > 0 && <span className="text-slate-500">· {selectedVisible.length} selezionati</span>}
+                </div>
+              )}
+              <ul className="divide-y divide-slate-200">
+                {visible.map(source => (
+                  <SourceRow key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.bySource.get(source.id) ?? []} targets={publications.targets} onDone={done} onError={setError}
+                    selected={selected.has(source.id)} onToggle={bulk ? undefined : () => toggle(source.id)} />
+                ))}
+              </ul>
+            </>
+          )}
+
+          {isAdmin && (selectedVisible.length > 0 || bulk) && (
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur sm:px-4">
+              {bulk ? (
+                <div role="status" className="flex w-full items-center gap-3 text-sm font-semibold text-[#0B1B3D]">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                  <span className="shrink-0">{bulk.label}: {bulk.done} di {bulk.total}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <span className="block h-full rounded-full bg-[#0B1B3D] transition-[width] duration-300" style={{ width: `${(bulk.done / Math.max(1, bulk.total)) * 100}%` }} />
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <span className="mr-auto text-sm text-slate-600"><strong className="text-[#0B1B3D]">{selectedVisible.length}</strong> {selectedVisible.length === 1 ? 'documento selezionato' : 'documenti selezionati'}</span>
+                  <button type="button" onClick={() => setSelected(new Set())} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Annulla</button>
+                  {selectedVisible.some(draftOf) && (
+                    <button type="button" onClick={() => approveMany(selectedVisible)} className={primary}>
+                      <Check className="h-4 w-4" aria-hidden="true" /> Approva {selectedVisible.filter(draftOf).length === 1 ? 'la bozza' : `${selectedVisible.filter(draftOf).length} bozze`}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => deleteMany(selectedVisible)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800">
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Elimina
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </section>
+
+        {isAdmin && sources.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-white px-4 py-3">
+            <p className="text-sm text-slate-600"><strong className="text-red-800">Svuota l’archivio</strong> · elimina tutti i {sources.length} documenti, anche quelli in vigore.</p>
+            <button type="button" disabled={Boolean(bulk)} onClick={() => deleteMany(sources, true)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 px-3 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Elimina tutti
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
 }
 
-function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
+function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError, selected, onToggle }: {
   source: Source; isAdmin: boolean; publishedIn: Placement[]; targets: Placement[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
+  selected: boolean; onToggle?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const current = source.versions.find(v => v.status === 'current');
@@ -269,8 +378,12 @@ function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
   };
 
   return (
-    <li className={open ? 'bg-slate-50' : ''}>
+    <li className={selected ? 'bg-blue-50/50' : open ? 'bg-slate-50' : ''}>
       <div className="flex items-start gap-3 px-3 py-3 sm:px-4">
+        {isAdmin && (
+          <input type="checkbox" checked={selected} disabled={!onToggle} onChange={() => onToggle?.()} aria-label={`Seleziona ${source.title}`}
+            className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#0B1B3D]" />
+        )}
         <span className={`mt-0.5 inline-flex h-6 min-w-11 shrink-0 items-center justify-center rounded px-1.5 text-[11px] font-black ${BODY_BADGE[source.body] ?? BODY_BADGE.altro}`}>
           {source.body === 'altro' ? 'ALTRO' : source.body}
         </span>
