@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { SignIn, useAuthActions, useUser } from '../lib/portal-auth';
 import { getAccountApprovalStatus } from '../lib/account-approval';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -574,6 +574,13 @@ export default function FitaTaekwondoApp() {
   const [isSelectingArticles, setIsSelectingArticles] = useState(false);
   const [selectedArticleIds, setSelectedArticleIds] = useState<string[]>([]);
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
+  // Su schermi larghi gli articoli si leggono in due colonne: indice a sinistra, articolo aperto a destra.
+  const [readerArticleId, setReaderArticleId] = useState<string | null>(null);
+  const isWideLayout = useSyncExternalStore(
+    onChange => { const query = window.matchMedia('(min-width: 1024px)'); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); },
+    () => window.matchMedia('(min-width: 1024px)').matches,
+    () => false,
+  );
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationSeenAt, setNotificationSeenAt] = useState(0);
   const [dismissedNoticeIds, setDismissedNoticeIds] = useState<string[]>([]);
@@ -1127,6 +1134,7 @@ export default function FitaTaekwondoApp() {
 
   const toggleAccordion = (id: string) => {
     setOpenAccordions(prev => ({ ...prev, [id]: !prev[id] }));
+    setReaderArticleId(id);
   };
 
   const togglePinNews = (newsId: string) => {
@@ -1709,6 +1717,7 @@ export default function FitaTaekwondoApp() {
     setActiveSectionId(target.id);
     selectSectionTab(article.tabId ?? 'rules');
     setOpenAccordions(previous => ({ ...previous, [articleId]: true }));
+    setReaderArticleId(articleId);
     window.setTimeout(() => document.getElementById(`article-${articleId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   };
 
@@ -1943,6 +1952,7 @@ export default function FitaTaekwondoApp() {
     setActiveSectionId(moveTargetSectionId);
     selectSectionTab(targetTab.id);
     setOpenAccordions(prev => ({ ...prev, [movingArticle.id]: true }));
+    setReaderArticleId(movingArticle.id);
     setMovingArticle(null);
     showToast(`Articolo spostato in “${targetSection.title}”.`);
   };
@@ -2047,6 +2057,7 @@ export default function FitaTaekwondoApp() {
     if (articleSort === 'favorites-first') return Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || a.title.localeCompare(b.title, 'it', { sensitivity: 'base' });
     return 0;
   });
+  const readerSubsection = filteredSubsections.find(sub => sub.id === readerArticleId) ?? filteredSubsections[0];
 
   // NOTIZIE FILTRATE E ORDINATE (IN EVIDENZA PER PRIME)
   const filteredNews = newsList
@@ -2147,14 +2158,10 @@ export default function FitaTaekwondoApp() {
               {user ? (
                 <div className="flex items-center gap-3">
                   {user.role === 'admin' && (
-                    <button
-                      type="button"
-                      onClick={() => setAdminMode(mode => !mode)}
-                      aria-pressed={adminMode}
-                      className={`rounded-md border px-3 py-1.5 text-[11px] font-bold transition-colors ${adminMode ? 'border-violet-400 bg-violet-700 text-white hover:bg-violet-800' : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'}`}
-                    >
-                      Modalità {adminMode ? 'admin' : 'utente'}
-                    </button>
+                    <div role="group" aria-label="Modalità di visualizzazione" className="flex rounded-lg bg-white/10 p-0.5 text-[11px] font-semibold">
+                      <button type="button" onClick={() => setAdminMode(false)} aria-pressed={!adminMode} className={`h-7 rounded-md px-2.5 transition-colors ${!adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Utente</button>
+                      <button type="button" onClick={() => setAdminMode(true)} aria-pressed={adminMode} className={`h-7 rounded-md px-2.5 transition-colors ${adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300 hover:text-white'}`}>Admin</button>
+                    </div>
                   )}
                   <button onClick={openProfilePage} className="inline-flex items-center gap-2 rounded-md border border-slate-500 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20">
                     <Settings className="w-3.5 h-3.5 text-amber-400" />
@@ -2190,9 +2197,10 @@ export default function FitaTaekwondoApp() {
             </div>
 
             {isAccountAdmin && (
-              <button type="button" onClick={() => setAdminMode(mode => !mode)} aria-label={adminMode ? 'Passa alla modalità utente' : 'Torna alla modalità admin'} className={`min-h-11 rounded-md border px-2.5 text-xs font-bold transition-colors md:hidden ${adminMode ? 'border-violet-400 bg-violet-700 text-white hover:bg-violet-800' : 'border-blue-300 bg-blue-100 text-blue-950'}`}>
-                Modalità {adminMode ? 'admin' : 'utente'} <span aria-hidden="true">⇄</span>
-              </button>
+              <div role="group" aria-label="Modalità di visualizzazione" className="flex rounded-lg bg-[#0B1B3D] p-1 text-xs font-semibold md:hidden">
+                <button type="button" onClick={() => setAdminMode(false)} aria-pressed={!adminMode} className={`h-9 rounded-md px-3 transition-colors ${!adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300'}`}>Utente</button>
+                <button type="button" onClick={() => setAdminMode(true)} aria-pressed={adminMode} className={`h-9 rounded-md px-3 transition-colors ${adminMode ? 'bg-white text-[#0B1B3D]' : 'text-slate-300'}`}>Admin</button>
+              </div>
             )}
 
             <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:max-w-md sm:flex-1">
@@ -2230,6 +2238,7 @@ export default function FitaTaekwondoApp() {
                           selectSectionTab('rules');
                           setSearchQuery(sub.title);
                           setOpenAccordions(prev => ({ ...prev, [sub.id]: true }));
+                          setReaderArticleId(sub.id);
                           setIsArticleSearchFocused(false);
                         }}
                         className="block w-full border-b border-slate-100 px-3 py-2.5 text-left last:border-b-0 hover:bg-slate-50"
@@ -2578,8 +2587,27 @@ export default function FitaTaekwondoApp() {
                       Nessun articolo trovato.
                     </div>
                   ) : (
-                    filteredSubsections.map((sub) => {
-                      const isOpen = openAccordions[sub.id] ?? false;
+                    <div className="lg:grid lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] lg:items-start lg:gap-6">
+                    {isWideLayout && (
+                      <nav aria-label="Indice degli articoli" className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+                        {filteredSubsections.map((sub, index) => {
+                          const isCurrent = sub.id === readerSubsection?.id;
+                          const isFavItem = favorites.includes(sub.id);
+                          return (
+                            <button key={sub.id} type="button" onClick={() => setReaderArticleId(sub.id)} aria-current={isCurrent ? 'true' : undefined}
+                              className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${isCurrent ? 'bg-slate-100 font-semibold text-[#0B1B3D] shadow-[inset_2px_0_0_#A60F2D]' : 'text-slate-700 hover:bg-slate-50'} ${(sub as any).hidden === true ? 'opacity-60' : ''}`}>
+                              <span className={`w-6 shrink-0 pt-px font-mono text-xs tabular-nums ${isCurrent ? 'text-[#A60F2D]' : 'text-slate-500'}`}>{String(index + 1).padStart(2, '0')}</span>
+                              <span className="min-w-0 flex-1 break-words">{sub.title}</span>
+                              {isFavItem && <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" aria-label="Preferito" />}
+                            </button>
+                          );
+                        })}
+                      </nav>
+                    )}
+                    <div className="min-w-0 space-y-3">
+                    {filteredSubsections.map((sub) => {
+                      if (isWideLayout && sub.id !== readerSubsection?.id) return null;
+                      const isOpen = isWideLayout ? true : (openAccordions[sub.id] ?? false);
                       const subtitle = getArticleSubtitle(sub);
                       const isFav = favorites.includes(sub.id);
                       const isHiddenForUsers = (sub as any).hidden === true;
@@ -2663,7 +2691,7 @@ export default function FitaTaekwondoApp() {
                                 </div>
                               )}
 
-                              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#0B1B3D]' : ''}`} />
+                              {!isWideLayout && <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#0B1B3D]' : ''}`} />}
                             </div>
                           </div>
 
@@ -2726,7 +2754,9 @@ export default function FitaTaekwondoApp() {
                           )}
                         </div>
                       );
-                    })
+                    })}
+                    </div>
+                    </div>
                   )}
                 </div>
               )}
