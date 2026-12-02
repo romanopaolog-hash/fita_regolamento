@@ -2,9 +2,10 @@ import { auth, accountsClient } from '../../../lib/auth-server';
 import { saveContent } from '../../../lib/storage';
 import { isAccountApproved } from '../../../lib/account-approval';
 
-import { hasSectionTab, SECTION_TAB_TYPES, type SectionTab } from '../../../lib/section-tabs';
+import { SECTION_TAB_TYPES, type SectionTab } from '../../../lib/section-tabs';
 import { isDemoArticle } from '../../../lib/demo-articles';
 import { readArticles, type ArticleSection } from '../../../lib/article-archive';
+import { visibleSections } from '../../../lib/visible-articles';
 
 function removeDemoArticles(sections: ArticleSection[]): ArticleSection[] {
   return sections.map(section => ({
@@ -66,23 +67,8 @@ export async function GET() {
     }
     const isAdmin = currentUser.publicMetadata.role === 'admin';
     const { sections, etag } = await readArticles();
-    const visibleSections = isAdmin || !sections
-      ? sections
-      : removeDemoArticles(sections).map(section => {
-        if (section.hidden === true) {
-          const { id, title, shortTitle, subtitle, code } = section;
-          return { id, title, shortTitle, subtitle, code, hidden: true, subsections: [], documents: [], showcaseVideos: [] };
-        }
-        return {
-          ...section,
-          sectionTabs: section.sectionTabs?.filter(tab => !tab.archived),
-          subsections: section.subsections.filter(article => article.hidden !== true && hasSectionTab(section, 'rules', article)),
-          documents: section.documents?.filter(document => hasSectionTab(section, 'materials', document)),
-          showcaseVideos: section.showcaseVideos?.filter(video => hasSectionTab(section, 'showcase', video)),
-        };
-      });
-
-    return Response.json({ sections: visibleSections, etag }, { headers: noStoreHeaders() });
+    const shown = isAdmin || !sections ? sections : visibleSections(sections);
+    return Response.json({ sections: shown, etag }, { headers: noStoreHeaders() });
   } catch {
     return Response.json(
       { error: 'Impossibile leggere gli articoli condivisi.' },

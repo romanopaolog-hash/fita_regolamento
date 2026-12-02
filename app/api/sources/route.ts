@@ -4,13 +4,20 @@ import {
   SOURCE_BODIES, SOURCE_DISCIPLINES, SourceError, cleanUrl, createSource, deleteSource, listSources,
   type SourceBody, type SourceDiscipline,
 } from '../../../lib/sources';
+import { readArticles } from '../../../lib/article-archive';
+import { publishedSourceIds } from '../../../lib/visible-articles';
 
-// Documenti ufficiali: tutti gli utenti approvati leggono, gli admin vedono anche bozze e scarti.
+// Documenti ufficiali. Gli admin vedono l'archivio completo (bozze e scarti compresi);
+// gli utenti solo i documenti pubblicati in una sezione visibile.
 export async function GET() {
   const access = await requireAccess();
   if (access instanceof Response) return access;
   try {
-    const sources = await listSources(access.isAdmin);
+    let sources = await listSources(access.isAdmin);
+    if (!access.isAdmin) {
+      const published = publishedSourceIds((await readArticles()).sections);
+      sources = sources.filter(source => published.has(source.id));
+    }
     return Response.json({ sources, isAdmin: access.isAdmin }, { headers: noStore });
   } catch (error) {
     console.error('[sources] list failed', error);

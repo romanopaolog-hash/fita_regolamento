@@ -1,9 +1,12 @@
 import 'server-only';
 import { supabaseAdmin } from './supabase-admin';
 import { AiError, chatCompletion, embed, type Provider } from './ai';
+import { searchArticles, searchArticlesByWords, type ArticleHit } from './article-index';
+import { readArticles } from './article-archive';
+import { publishedSourceIds } from './visible-articles';
 
-// Chat sui documenti ufficiali: risponde SOLO con i passaggi trovati nei PDF in vigore,
-// cita sempre documento e pagina, e se non trova nulla lo dice.
+// Chat sul contenuto del portale: risponde SOLO con i passaggi trovati negli articoli visibili agli utenti
+// (fonte principale) e nei documenti ufficiali pubblicati nelle sezioni. Cita sempre la fonte e, se non trova nulla, lo dice.
 
 /** Limiti giornalieri per utente (modificabili da Render). */
 export const CHAT_DAILY_LIMIT = Number(process.env.CHAT_DAILY_LIMIT) || 30;
@@ -14,12 +17,19 @@ const CHUNK_OVERLAP = 200;
 /** Sotto questa somiglianza un passaggio non è considerato pertinente. */
 const MIN_SIMILARITY = 0.45;
 const MAX_EXCERPTS = 8;
+/** Gli articoli del portale hanno la precedenza: fino a 5 passaggi, il resto dai documenti ufficiali. */
+const MAX_ARTICLE_EXCERPTS = 5;
+const ARTICLE_MIN_SIMILARITY = 0.42;
 const NOT_FOUND = 'NON_TROVATO';
 
 export const NOT_FOUND_MESSAGE =
-  'Non ho trovato la risposta nei documenti ufficiali presenti nel portale. Prova a riformulare la domanda o consulta direttamente i Documenti ufficiali.';
+  'Non ho trovato la risposta negli articoli e nei documenti ufficiali del portale. Prova a riformulare la domanda o consulta direttamente gli articoli della sezione.';
 
-export type Citation = { n: number; title: string; versionLabel: string; page: number; url: string; excerpt: string };
+export type Citation = {
+  n: number; kind: 'article' | 'document'; title: string; url: string; excerpt: string;
+  /** Solo articoli: sezione del portale. */ section?: string;
+  /** Solo documenti: versione e pagina. */ versionLabel?: string; page?: number;
+};
 export type ChatAnswer =
   | { kind: 'answer'; text: string; citations: Citation[]; provider: Provider }
   | { kind: 'not_found'; text: string }
@@ -29,6 +39,8 @@ type Excerpt = {
   chunk_id: number; version_id: string; source_title: string; source_body: string; version_label: string;
   page_number: number; text: string; similarity?: number;
 };
+/** Un passaggio dato all'AI: da un articolo del portale o da un documento ufficiale. */
+type Passage = { kind: 'article'; hit: ArticleHit } | { kind: 'document'; excerpt: Excerpt };
 
 // ---- Indicizzazione ----------------------------------------------------------
 
@@ -107,16 +119,39 @@ export async function indexStatus() {
 
 // ---- Risposta ----------------------------------------------------------------
 
-const toCitation = (excerpt: Excerpt, n: number): Citation => ({
-  n,
-  title: excerpt.source_title,
-  versionLabel: excerpt.version_label,
-  page: excerpt.page_number,
-  url: `/api/sources/file?version=${excerpt.version_id}#page=${excerpt.page_number}`,
-  excerpt: excerpt.text.slice(0, 500),
-});
+const toCitation = (passage: Passage, n: number): Citation => passage.kind === 'article'
+  ? {
+    n, kind: 'article', title: passage.hit.title, section: passage.hit.sectionTitle,
+    url: `/?articolo=${encodeURIComponent(passage.hit.articleId)}`, excerpt: passage.hit.text.slice(0, 500),
+  }
+  : {
+    n, kind: 'document', title: passage.excerpt.source_title, versionLabel: passage.excerpt.version_label, page: passage.excerpt.page_number,
+    url: `/api/sources/file?version=${passage.excerpt.version_id}#page=${passage.excerpt.page_number}`, excerpt: passage.excerpt.text.slice(0, 500),
+  };
+
+const passageHeader = (passage: Passage, n: number) => passage.kind === 'article'
+  ? `[${n}] ARTICOLO DEL PORTALE — sezione ${passage.hit.sectionTitle}, articolo "${passage.hit.title}":`
+  : `[${n}] DOCUMENTO UFFICIALE — ${passage.excerpt.source_title} (${passage.excerpt.version_label}), pagina ${passage.excerpt.page_number}:`;
+const passageText = (passage: Passage) => passage.kind === 'article' ? passage.hit.text : passage.excerpt.text;
+
+/** Solo i documenti pubblicati da un admin in una sezione visibile: quelli ancora in archivio non sono una fonte. */
+async function onlyPublished(excerpts: Excerpt[]): Promise<Excerpt[]> {
+  if (!excerpts.length) return [];
+  const published = publishedSourceIds((await readArticles()).sections);
+  if (!published.size) return [];
+  const { data, error } = await supabaseAdmin().from('source_versions').select('id, source_id')
+    .in('id', [...new Set(excerpts.map(excerpt => excerpt.version_id))]);
+  if (error) throw error;
+  const allowed = new Set((data as Array<{ id: string; source_id: string }>).filter(row => published.has(row.source_id)).map(row => row.id));
+  return excerpts.filter(excerpt => allowed.has(excerpt.version_id));
+}
 
 const SYSTEM_PROMPT = `Sei l'assistente del portale degli arbitri di taekwondo. Rispondi in italiano.
+
+I passaggi sono di due tipi:
+- ARTICOLO DEL PORTALE: scritto e verificato dalla commissione arbitrale. È la fonte principale: se risponde alla domanda, basati su di esso.
+- DOCUMENTO UFFICIALE: regolamento in PDF. Usalo per completare o quando gli articoli non bastano.
+Se un articolo e un documento dicono cose diverse, riporta quanto dice l'articolo e segnala che il documento ufficiale riporta altro.
 
 REGOLE OBBLIGATORIE:
 1. Usa ESCLUSIVAMENTE i passaggi numerati forniti nel messaggio dell'utente. Non usare conoscenze tue, non fare supposizioni, non citare altre fonti, siti o regolamenti.
@@ -137,10 +172,10 @@ const STOPWORDS = new Set(('quale quali quanto quanti quante come dove quando pe
   + 'quello quella quelli quelle anche ancora molto tutto tutti tutte cosa deve devono posso puoi può fare viene vengono '
   + 'with what which when where that this from have does there their about').split(' '));
 
-/** Parole significative della domanda, unite con OR: basta che un passaggio ne contenga una. */
-function keywordQuery(question: string) {
+/** Parole significative della domanda. */
+function keywords(question: string) {
   const words = question.toLowerCase().normalize('NFC').match(/[\p{L}\p{N}-]{3,}/gu) ?? [];
-  return [...new Set(words.filter(word => !STOPWORDS.has(word)))].slice(0, 12).join(' or ');
+  return [...new Set(words.filter(word => !STOPWORDS.has(word)))].slice(0, 12);
 }
 
 /** Conservazione dell'archivio anonimo di domande e risposte. */
@@ -150,7 +185,7 @@ export const ARCHIVE_DAYS = 180;
 async function archive(question: string, answer: ChatAnswer) {
   const db = supabaseAdmin();
   const citations = 'citations' in answer
-    ? answer.citations.map(c => ({ n: c.n, title: c.title, versionLabel: c.versionLabel, page: c.page, url: c.url }))
+    ? answer.citations.map(c => ({ n: c.n, kind: c.kind, title: c.title, section: c.section, versionLabel: c.versionLabel, page: c.page, url: c.url }))
     : [];
   const outcome = answer.kind === 'answer' ? 'risposta' : answer.kind === 'not_found' ? 'non_trovato' : 'ricerca';
   const { error } = await db.from('chat_archive').insert({
@@ -161,20 +196,26 @@ async function archive(question: string, answer: ChatAnswer) {
   await db.from('chat_archive').delete().lt('day', cutoff);
 }
 
-async function searchByWords(question: string): Promise<Excerpt[]> {
-  const query = keywordQuery(question);
-  if (!query) return [];
-  const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: query, p_count: MAX_EXCERPTS });
+/** Ricerca per parole (modalità ricerca): prima gli articoli del portale, poi i documenti pubblicati. */
+async function searchByWords(question: string): Promise<Passage[]> {
+  const words = keywords(question);
+  if (!words.length) return [];
+  const articles = await searchArticlesByWords(words, MAX_ARTICLE_EXCERPTS);
+  const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: words.join(' or '), p_count: 20 });
   if (error) throw error;
-  return data as Excerpt[];
+  const documents = (await onlyPublished(data as Excerpt[])).slice(0, MAX_EXCERPTS - articles.length);
+  return [
+    ...articles.map(hit => ({ kind: 'article' as const, hit })),
+    ...documents.map(excerpt => ({ kind: 'document' as const, excerpt })),
+  ];
 }
 
-function searchModeAnswer(excerpts: Excerpt[]): ChatAnswer {
-  if (!excerpts.length) return { kind: 'not_found', text: NOT_FOUND_MESSAGE };
+function searchModeAnswer(passages: Passage[]): ChatAnswer {
+  if (!passages.length) return { kind: 'not_found', text: NOT_FOUND_MESSAGE };
   return {
     kind: 'search',
-    text: 'L\'assistente AI non è disponibile in questo momento (quota del giorno esaurita o servizio non raggiungibile). Non posso formulare una risposta, ma ecco i passaggi dei documenti ufficiali che contengono le parole della tua domanda:',
-    citations: excerpts.map((excerpt, index) => toCitation(excerpt, index + 1)),
+    text: 'L\'assistente AI non è disponibile in questo momento (quota del giorno esaurita o servizio non raggiungibile). Non posso formulare una risposta, ma ecco gli articoli e i passaggi dei documenti ufficiali che contengono le parole della tua domanda:',
+    citations: passages.map((passage, index) => toCitation(passage, index + 1)),
   };
 }
 
@@ -188,12 +229,21 @@ async function buildAnswer(question: string): Promise<ChatAnswer> {
   const started = Date.now();
 
   // 1. Passaggi più vicini alla domanda (per significato; per parole se l'AI non è disponibile).
-  let excerpts: Excerpt[];
+  //    Prima gli articoli del portale, poi i documenti ufficiali pubblicati nelle sezioni.
+  let excerpts: Passage[];
   try {
     const [vector] = await embed([question]);
-    const { data, error } = await supabaseAdmin().rpc('match_source_chunks', { p_embedding: JSON.stringify(vector), p_count: MAX_EXCERPTS });
+    const articles = (await searchArticles(vector, MAX_ARTICLE_EXCERPTS))
+      .filter(hit => hit.score >= ARTICLE_MIN_SIMILARITY);
+    const { data, error } = await supabaseAdmin().rpc('match_source_chunks', { p_embedding: JSON.stringify(vector), p_count: 20 });
     if (error) throw error;
-    excerpts = (data as Excerpt[]).filter(excerpt => (excerpt.similarity ?? 0) >= MIN_SIMILARITY);
+    const documents = (await onlyPublished((data as Excerpt[]).filter(excerpt => (excerpt.similarity ?? 0) >= MIN_SIMILARITY)))
+      .slice(0, MAX_EXCERPTS - articles.length);
+    excerpts = [
+      ...articles.map(hit => ({ kind: 'article' as const, hit })),
+      ...documents.map(excerpt => ({ kind: 'document' as const, excerpt })),
+    ];
+    if (process.env.CHAT_DEBUG === '1') console.log('[chat] passaggi', excerpts.map(p => p.kind === 'article' ? `A ${p.hit.score.toFixed(3)} ${p.hit.title}` : `D ${p.excerpt.similarity?.toFixed(3)} ${p.excerpt.source_title}`));
   } catch (error) {
     if (!(error instanceof AiError)) throw error;
     const answer = searchModeAnswer(await searchByWords(question));
@@ -208,13 +258,13 @@ async function buildAnswer(question: string): Promise<ChatAnswer> {
 
   // 2. Risposta vincolata ai passaggi.
   const context = excerpts
-    .map((excerpt, index) => `[${index + 1}] ${excerpt.source_title} (${excerpt.version_label}), pagina ${excerpt.page_number}:\n${excerpt.text}`)
+    .map((passage, index) => `${passageHeader(passage, index + 1)}\n${passageText(passage)}`)
     .join('\n\n');
   let reply: { text: string; provider: Provider };
   try {
     reply = await chatCompletion([
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `PASSAGGI DAI DOCUMENTI UFFICIALI:\n\n${context}\n\nDOMANDA: ${question}` },
+      { role: 'user', content: `PASSAGGI DAL PORTALE (articoli e documenti ufficiali):\n\n${context}\n\nDOMANDA: ${question}` },
     ]);
   } catch (error) {
     if (!(error instanceof AiError)) throw error;

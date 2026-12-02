@@ -22,6 +22,7 @@ type Stats = {
   models: Array<{ provider: string; model: string; calls: number; failures: number; promptTokens: number; completionTokens: number; neurons: number; avgLatencyMs: number }>;
   history: Array<{ day: string; questions: number; answered: number; notFound: number; searchMode: number; limitReached: number; errors: number; cloudflareNeurons: number; groqCalls: number; transcriptions: number; audioMinutes: number }>;
   index: Array<{ versionId: string; title: string; versionLabel: string; pages: number; emptyPages: number; chunks: number }>;
+  articles: { articles: number; chunks: number };
 };
 
 const PROVIDER_LABEL = { cloudflare: 'Cloudflare Workers AI', groq: 'Groq (riserva)', ricerca: 'Solo ricerca (AI non disponibile)' };
@@ -49,12 +50,24 @@ export default function AiDashboard() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!user) { window.location.assign('/sign-in'); return; }
+    // Consumi, quote e archivio delle domande sono riservati agli admin.
+    if (user.publicMetadata.role !== 'admin') { window.location.replace('/assistente'); return; }
     let active = true;
     void fetchStats().then(result => { if (active) apply(result); });
     return () => { active = false; };
   }, [isLoaded, user, apply]);
 
-  const refresh = async () => apply(await fetchStats());
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const refresh = async () => {
+    setRefreshing(true);
+    // Il giro dell'icona dura almeno mezzo secondo, così si vede che i dati sono stati riletti.
+    const [result] = await Promise.all([fetchStats(), new Promise(resolve => setTimeout(resolve, 500))]);
+    apply(result);
+    if (!('error' in result)) setUpdatedAt(new Date());
+    setRefreshing(false);
+  };
+  useEffect(() => { if (stats && !updatedAt) setUpdatedAt(new Date()); }, [stats, updatedAt]);
 
   const reindex = async (versionId?: string) => {
     setBusy(true);
@@ -81,9 +94,14 @@ export default function AiDashboard() {
             <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Assistente AI: consumi e stato</h1>
             <p className="mt-1 text-sm text-slate-600">Giornata di riferimento in ora UTC: la quota gratuita di Cloudflare si azzera ogni notte alle 01:00 italiane (02:00 con l’ora legale).</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
-              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Aggiorna
+          <div className="flex flex-wrap items-center gap-2">
+            {updatedAt && (
+              <span role="status" className="text-xs text-slate-500">
+                {refreshing ? 'Aggiornamento…' : `Aggiornato alle ${updatedAt.toLocaleTimeString('it-IT')}`}
+              </span>
+            )}
+            <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70">
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /> {refreshing ? 'Aggiorno…' : 'Aggiorna'}
             </button>
             <Link href="/assistente" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Assistente
@@ -189,16 +207,24 @@ export default function AiDashboard() {
             </section>
 
             <section className={card}>
+              <h2 className="font-bold text-[#0B1B3D]">Articoli letti dall’assistente</h2>
+              <p className="text-sm text-slate-600">
+                Sono la fonte principale: {stats.articles.articles} articoli visibili agli utenti, divisi in {stats.articles.chunks} frammenti.
+                Gli articoli e le sezioni nascosti non vengono mai usati. L’indice si aggiorna da solo quando un articolo cambia.
+              </p>
+            </section>
+
+            <section className={card}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-bold text-[#0B1B3D]">Documenti letti dall’assistente</h2>
-                  <p className="text-sm text-slate-600">Solo le versioni in vigore. Le pagine scansionate (senza testo) non sono leggibili.</p>
+                  <h2 className="font-bold text-[#0B1B3D]">Documenti ufficiali indicizzati</h2>
+                  <p className="text-sm text-slate-600">Versioni in vigore. L’assistente usa solo quelle pubblicate in una sezione; le pagine scansionate (senza testo) non sono leggibili.</p>
                 </div>
                 <button type="button" disabled={busy} onClick={() => reindex()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   {busy ? 'Indicizzazione…' : 'Ricostruisci tutto'}
                 </button>
               </div>
-              {stats.index.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nessun documento in vigore. Caricali e approvali in <Link href="/fonti" className="underline">Documenti ufficiali</Link>.</p> : (
+              {stats.index.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nessun documento in vigore. Caricali e approvali nell’<Link href="/fonti" className="underline">archivio documenti ufficiali</Link>.</p> : (
                 <ul className="mt-2 space-y-2">
                   {stats.index.map(item => (
                     <li key={item.versionId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-2 text-sm">

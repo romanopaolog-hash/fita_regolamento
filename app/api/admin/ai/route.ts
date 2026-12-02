@@ -2,14 +2,15 @@ import { requireAccess } from '../../../../lib/access';
 import { fail, noStore, sameOrigin } from '../../../../lib/auth-routes';
 import { aiStats } from '../../../../lib/ai-stats';
 import { indexStatus, indexVersion } from '../../../../lib/chat';
+import { articleIndexStatus } from '../../../../lib/article-index';
 
 // Pannello admin dell'assistente AI: fornitori, modelli, consumi, quote rimaste e stato dell'indice.
 export async function GET() {
   const access = await requireAccess({ admin: true });
   if (access instanceof Response) return access;
   try {
-    const [stats, index] = await Promise.all([aiStats(), indexStatus()]);
-    return Response.json({ ...stats, index }, { headers: noStore });
+    const [stats, index, articles] = await Promise.all([aiStats(), indexStatus(), articleIndexStatus()]);
+    return Response.json({ ...stats, index, articles }, { headers: noStore });
   } catch (error) {
     console.error('[admin/ai] stats failed', error);
     return fail('Impossibile leggere le statistiche dell\'AI.', 503);

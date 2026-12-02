@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { ArrowLeft, ExternalLink, FileText, History } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 
-// Documenti ufficiali (WT, FITA, ETU): versione in vigore e storico per tutti;
-// importazione, revisione e approvazione delle bozze per gli admin.
+// Archivio dei documenti ufficiali (WT, FITA, ETU), solo per gli admin: importazione, revisione e approvazione.
+// Un documento arriva agli utenti (e all'assistente AI) solo quando un admin lo pubblica in una sezione.
 
 type Status = 'draft' | 'current' | 'superseded' | 'rejected';
 type Version = {
@@ -47,6 +47,22 @@ async function send(url: string, method: string, body: unknown) {
   return result;
 }
 
+/** Sezioni in cui ogni documento è pubblicato (sourceId → titoli delle sezioni). */
+async function fetchPublications(): Promise<Map<string, string[]>> {
+  const response = await fetch('/api/articles', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+  const result = await response?.json().catch(() => null) as { sections?: Array<{ title?: string; id: string; officialDocuments?: Array<{ sourceId?: string }> }> } | null;
+  const map = new Map<string, string[]>();
+  for (const section of result?.sections ?? []) {
+    for (const item of section.officialDocuments ?? []) {
+      if (typeof item?.sourceId !== 'string') continue;
+      const titles = map.get(item.sourceId) ?? [];
+      if (!titles.includes(section.title ?? section.id)) titles.push(section.title ?? section.id);
+      map.set(item.sourceId, titles);
+    }
+  }
+  return map;
+}
+
 async function fetchSources(): Promise<{ sources: Source[]; isAdmin: boolean } | { error: string }> {
   const response = await fetch('/api/sources', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
   const result = await response?.json().catch(() => null) as { sources?: Source[]; isAdmin?: boolean; error?: string } | null;
@@ -64,10 +80,13 @@ export default function SourcesCenter() {
   const [bodyFilter, setBodyFilter] = useState('');
   const [disciplineFilter, setDisciplineFilter] = useState('');
   const [query, setQuery] = useState('');
+  const [publications, setPublications] = useState<Map<string, string[]>>(new Map());
 
   const apply = useCallback((result: Awaited<ReturnType<typeof fetchSources>>) => {
+    // L'archivio è riservato agli admin: gli utenti trovano i documenti dentro le sezioni.
+    if (!('error' in result) && !result.isAdmin) { window.location.replace('/'); return; }
     if ('error' in result) setError(result.error);
-    else { setSources(result.sources); setIsAdmin(result.isAdmin); setError(''); }
+    else { setSources(result.sources); setIsAdmin(result.isAdmin); setError(''); void fetchPublications().then(setPublications); }
     setLoading(false);
   }, []);
   const load = useCallback(() => fetchSources().then(apply), [apply]);
@@ -99,9 +118,11 @@ export default function SourcesCenter() {
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fonti</p>
-            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Documenti ufficiali</h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">I regolamenti originali in PDF, con la versione in vigore e lo storico delle precedenti. In caso di dubbio fa fede il testo pubblicato dall’ente.</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Area riservata admin</p>
+            <h1 className="mt-1 text-2xl font-black text-[#0B1B3D]">Archivio documenti ufficiali</h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Qui arrivano i regolamenti importati e restano visibili solo agli admin. Per mostrarli agli utenti apri la sezione, scheda Documenti, e usa “+ Dall’archivio ufficiale”: solo allora diventano anche una fonte dell’assistente AI.
+            </p>
           </div>
           <Link href="/" className={primary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Torna al portale</Link>
         </header>
@@ -113,7 +134,7 @@ export default function SourcesCenter() {
           <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:p-6">
             <h2 className="text-lg font-bold text-[#0B1B3D]">Gestione (admin)</h2>
             <p className="text-sm text-slate-700">
-              Crea un documento, poi importa i suoi PDF come bozze. Una bozza diventa visibile a tutti solo quando la approvi; la versione in vigore precedente passa allo storico.
+              Crea un documento, poi importa i suoi PDF come bozze. Approvando una bozza diventa la versione in vigore e la precedente passa allo storico; gli utenti la vedono nelle sezioni in cui il documento è pubblicato.
               {drafts > 0 && <strong> Bozze da revisionare: {drafts}.</strong>}
             </p>
             <NewSourceForm onDone={done} />
@@ -139,15 +160,15 @@ export default function SourcesCenter() {
         )}
 
         {visible.map(source => (
-          <SourceCard key={source.id} source={source} isAdmin={isAdmin} onDone={done} onError={setError} />
+          <SourceCard key={source.id} source={source} isAdmin={isAdmin} publishedIn={publications.get(source.id) ?? []} onDone={done} onError={setError} />
         ))}
       </div>
     </main>
   );
 }
 
-function SourceCard({ source, isAdmin, onDone, onError }: {
-  source: Source; isAdmin: boolean; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
+function SourceCard({ source, isAdmin, publishedIn, onDone, onError }: {
+  source: Source; isAdmin: boolean; publishedIn: string[]; onDone: (text: string) => Promise<void>; onError: (text: string) => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -169,6 +190,9 @@ function SourceCard({ source, isAdmin, onDone, onError }: {
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{BODIES[source.body] ?? source.body} · {DISCIPLINES[source.discipline] ?? source.discipline}</p>
           <h2 className="text-lg font-bold text-[#0B1B3D]">{source.title}</h2>
+          <p className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-semibold ${publishedIn.length ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+            {publishedIn.length ? `Pubblicato in: ${publishedIn.join(', ')}` : 'Solo in archivio: non visibile agli utenti'}
+          </p>
         </div>
         {source.officialUrl && (
           <a href={source.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 underline">

@@ -305,12 +305,13 @@ export async function rejectVersion(versionId: string, userId: string) {
 }
 
 /** Percorso del file di una versione, con il controllo di chi può vederla. */
-export async function versionFile(versionId: string, includeReview: boolean) {
+export async function versionFile(versionId: string, includeReview: boolean, published?: Set<string>) {
   const { data, error } = await supabaseAdmin().from('source_versions')
-    .select('status, file_path, file_name').eq('id', versionId).maybeSingle();
+    .select('status, file_path, file_name, source_id').eq('id', versionId).maybeSingle();
   if (error) throw error;
   if (!data?.file_path) return null;
   if (!includeReview && data.status !== 'current' && data.status !== 'superseded') return null;
+  if (!includeReview && published && !published.has(data.source_id as string)) return null;
   return { path: data.file_path as string, fileName: data.file_name as string };
 }
 
