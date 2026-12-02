@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Bot, FileText, Gauge, Mic, Send, Square } from 'lucide-react';
+import AnswerText from './answer-text';
+import { ArrowLeft, BookOpen, Bot, FileText, Mic, Send, Square } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 
 // Assistente AI: domande sui documenti ufficiali, risposte solo con citazioni verificate.
@@ -121,11 +122,6 @@ export default function AssistantChat() {
             <h1 className="text-lg font-black text-[#0B1B3D]">Assistente AI</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isAdmin && (
-              <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
-                <Gauge className="h-4 w-4" aria-hidden="true" /> Consumi e stato
-              </Link>
-            )}
             <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Portale
             </Link>
@@ -199,15 +195,15 @@ function ReplyView({ reply }: { reply: Reply }) {
       : 'border-amber-200 bg-amber-50';
   const citations = 'citations' in reply ? reply.citations : [];
   return (
-    <div className={`max-w-[95%] space-y-3 rounded-2xl rounded-bl-sm border p-4 text-sm leading-relaxed ${style}`}>
-      <p className="whitespace-pre-wrap">{reply.text}</p>
+    <div className={`max-w-[95%] space-y-4 rounded-2xl rounded-bl-sm border px-4 py-3.5 text-sm leading-relaxed sm:px-5 ${style}`}>
+      {reply.kind === 'answer' ? <AnswerText text={reply.text} sources={citations.length ? Math.max(...citations.map(c => c.n)) : 0} /> : <p className="whitespace-pre-wrap">{reply.text}</p>}
       {citations.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fonti</p>
+          <p className="text-xs font-semibold text-slate-500">Fonti</p>
           <ol className="space-y-2">
             {citations.map(citation => (
-              <li key={citation.n} className="text-xs">
-                <a href={citation.url} target={citation.kind === 'article' ? undefined : '_blank'} rel="noopener" className="inline-flex items-start gap-1.5 font-semibold text-blue-700 underline">
+              <li key={citation.n} id={`fonte-${citation.n}`} className="scroll-mt-4 text-[13px]">
+                <a href={citation.url} target={citation.kind === 'article' ? undefined : '_blank'} rel="noopener" className="inline-flex items-start gap-1.5 font-medium text-[#0B1B3D] underline decoration-slate-300 underline-offset-2 hover:decoration-[#0B1B3D]">
                   {citation.kind === 'article'
                     ? <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     : <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}

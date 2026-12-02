@@ -545,13 +545,14 @@ export default function FitaTaekwondoApp() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [articleSort, setArticleSort] = useState<'custom' | 'title-asc' | 'title-desc' | 'date-asc' | 'date-desc' | 'favorites-first'>('custom');
-  const [prioritizeSuggested, setPrioritizeSuggested] = useState(true);
+  const [prioritizeSuggested, setPrioritizeSuggested] = useState(false);
   const [bulkImportReviewItems, setBulkImportReviewItems] = useState<Array<{ sourceIndex: number; article: { title: string }; matches: Array<{ title: string; section: string; score: number }> }> | null>(null);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState<string>('Tutti');
 
   const [activeSectionId, setActiveSectionId] = useState('home');
   const [selectedTabId, setSelectedTabId] = useState('rules');
   const [managedSectionId, setManagedSectionId] = useState<string | null>(null);
+  const [sectionTitleDraft, setSectionTitleDraft] = useState('');
   const [tabDraft, setTabDraft] = useState<{ id?: string; title: string; kind: SectionTabKind } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -2471,16 +2472,24 @@ export default function FitaTaekwondoApp() {
                   <h2 className="text-lg sm:text-2xl font-black text-[#0B1B3D]">{currentSection.title}</h2>
                   <p className="text-xs text-slate-500">{currentSection.subtitle}</p>
                   {isAccountAdmin && adminMode && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setSectionRename({ sectionId: currentSection.id, name: currentSection.title })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#0B1B3D]">
-                        <Edit3 className="h-3.5 w-3.5" /> Rinomina sezione
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); setSectionTitleDraft(currentSection.title); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-[#0B1B3D] hover:bg-slate-50">
+                        <Settings className="h-3.5 w-3.5" aria-hidden="true" /> Modifica sezione
                       </button>
-                      <button type="button" onClick={() => { setManagedSectionId(currentSection.id); setTabDraft(null); }} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100">
-                        <Settings className="h-3.5 w-3.5" /> Gestisci sottosezioni
-                      </button>
-                      <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100">
-                        {(currentSection as any).hidden ? 'Riattiva sezione per gli utenti' : 'Nascondi temporaneamente la sezione agli utenti'}
-                      </button>
+                      {(currentSection as any).hidden ? (
+                        <>
+                          <span className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 text-xs font-bold text-amber-900">
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascosta agli utenti
+                          </span>
+                          <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-xs font-bold text-white hover:bg-[#13285a]">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Mostra agli utenti
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => toggleSectionVisibility(currentSection.id)} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Nascondi agli utenti
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2618,8 +2627,13 @@ export default function FitaTaekwondoApp() {
                               className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${isCurrent ? 'bg-slate-100 font-semibold text-[#0B1B3D] shadow-[inset_2px_0_0_#A60F2D]' : 'text-slate-700 hover:bg-slate-50'} ${(sub as any).hidden === true ? 'opacity-60' : ''}`}>
                               <span className={`w-6 shrink-0 pt-px font-mono text-xs tabular-nums ${isCurrent ? 'text-[#A60F2D]' : 'text-slate-500'}`}>{String(index + 1).padStart(2, '0')}</span>
                               <span className="min-w-0 flex-1 break-words">{sub.title}</span>
-                              {(sub as any).suggested === true && <span className="mt-0.5 shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-violet-800">Suggerito</span>}
-                              {isFavItem && <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" aria-label="Preferito" />}
+                              <span className="mt-0.5 flex shrink-0 items-center gap-1.5">
+                                {(sub as any).suggested === true && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-violet-800">Suggerito</span>}
+                                {/* posto fisso per la stella: il badge non si sposta quando l'articolo diventa preferito */}
+                                <span className="flex h-3.5 w-3.5 items-center justify-center">
+                                  {isFavItem && <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" aria-label="Preferito" />}
+                                </span>
+                              </span>
                             </button>
                             </React.Fragment>
                           );
@@ -3670,11 +3684,24 @@ export default function FitaTaekwondoApp() {
           <section role="dialog" aria-modal="true" aria-labelledby="section-tabs-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
             <header className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 id="section-tabs-title" className="text-lg font-bold text-[#0B1B3D]">Gestisci sottosezioni</h2>
+                <h2 id="section-tabs-title" className="text-lg font-bold text-[#0B1B3D]">Modifica sezione</h2>
                 <p className="text-xs text-slate-500">{managedSection.title}</p>
               </div>
               <button type="button" autoFocus onClick={() => setManagedSectionId(null)} aria-label="Chiudi" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </header>
+            <form className="mb-5 flex items-end gap-2" onSubmit={event => {
+              event.preventDefault();
+              const name = sectionTitleDraft.trim();
+              if (!name || name === managedSection.title) return;
+              setSections(previous => previous.map(item => item.id === managedSection.id ? { ...item, title: name, shortTitle: name } : item));
+              showToast('Nome aggiornato.');
+            }}>
+              <label className="block min-w-0 flex-1 text-sm font-semibold text-slate-700">Nome della sezione
+                <input required maxLength={80} value={sectionTitleDraft} onChange={event => setSectionTitleDraft(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-slate-800" />
+              </label>
+              <button type="submit" disabled={!sectionTitleDraft.trim() || sectionTitleDraft.trim() === managedSection.title} className="min-h-11 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white disabled:opacity-40">Salva</button>
+            </form>
+            <h3 className="mb-2 text-sm font-bold text-[#0B1B3D]">Sottosezioni</h3>
             <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
               {getSectionTabs(managedSection).map(tab => (
                 <li key={tab.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
