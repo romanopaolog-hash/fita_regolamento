@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bot, FileText, Gauge, Mic, Send, Square } from 'lucide-react';
+import { ArrowLeft, FileText, Gauge, Mic, Send, Square } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
 
 // Assistente AI: domande sui documenti ufficiali, risposte solo con citazioni verificate.
@@ -109,32 +109,29 @@ export default function AssistantChat() {
 
   return (
     <main className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-800">
-      <header className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-[#A60F2D]" aria-hidden="true" />
-            <h1 className="text-lg font-black text-[#0B1B3D]">Assistente AI</h1>
+      <header className="border-b border-slate-200 bg-white px-2 py-2 sm:px-4">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-1">
+          <Link href="/" aria-label="Torna al portale" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#0B1B3D] hover:bg-slate-100">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </Link>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="text-base font-medium text-[#0B1B3D]">Chiedi al regolamento</h1>
+            <p className="text-xs text-slate-500">Risponde solo dai documenti ufficiali</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {isAdmin && (
-              <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
-                <Gauge className="h-4 w-4" aria-hidden="true" /> Consumi e stato
-              </Link>
-            )}
-            <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Portale
+          {isAdmin && (
+            <Link href="/assistente/gestione" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-100">
+              <Gauge className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Consumi</span>
             </Link>
-          </div>
+          )}
         </div>
       </header>
 
       <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-4">
-        <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-          <strong>Stai parlando con un sistema di intelligenza artificiale.</strong> Risponde solo con i testi dei{' '}
-          <Link href="/fonti" className="font-semibold underline">Documenti ufficiali</Link> caricati nel portale e cita sempre documento e pagina.
-          Le risposte possono contenere errori: <strong>fa fede il testo ufficiale</strong>. Non inserire dati personali.
-          Domande e audio sono elaborati da Cloudflare (e, se serve, da Groq). L’audio non viene conservato; domande e risposte sono conservate <strong>in forma anonima</strong> per 180 giorni, per migliorare i contenuti del portale.{' '}
-          <Link href="/privacy" className="font-semibold underline">Informativa</Link>.
+        <p role="note" className="text-xs leading-5 text-slate-500">
+          Stai parlando con un sistema di intelligenza artificiale: risponde solo con i testi dei{' '}
+          <Link href="/fonti" className="text-[#0B1B3D] underline underline-offset-2">documenti ufficiali</Link> e cita documento e pagina, ma può sbagliare. Fa fede il testo ufficiale.
+          Non scrivere dati personali. Domande e audio sono elaborati da Cloudflare (e, se serve, da Groq); l’audio non viene conservato, domande e risposte sono conservate in forma anonima per 180 giorni.{' '}
+          <Link href="/privacy" className="text-[#0B1B3D] underline underline-offset-2">Informativa</Link>
         </p>
 
         {turns.length === 0 && (
@@ -172,7 +169,7 @@ export default function AssistantChat() {
             disabled={transcribing || busy}
             aria-label={recording ? 'Ferma la registrazione' : 'Detta la domanda'}
             aria-pressed={recording}
-            className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border text-sm font-bold disabled:opacity-50 ${recording ? 'animate-pulse border-red-400 bg-red-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+            className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold disabled:opacity-50 ${recording ? 'animate-pulse border-red-400 bg-red-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
           >
             {recording ? <Square className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
           </button>
@@ -199,7 +196,7 @@ function ReplyView({ reply }: { reply: Reply }) {
       <p className="whitespace-pre-wrap">{reply.text}</p>
       {citations.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fonti</p>
+          <p className="text-xs font-semibold text-slate-500">Fonti</p>
           <ol className="space-y-2">
             {citations.map(citation => (
               <li key={citation.n} className="text-xs">

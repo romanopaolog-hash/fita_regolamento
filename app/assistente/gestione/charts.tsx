@@ -64,7 +64,7 @@ function Frame({ ticks, top, days, children, hover, setHover, tooltip }: {
       {hover !== null && (
         <div className="pointer-events-none absolute top-1 min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
           style={{ left: `${Math.min(70, Math.max(0, ((PAD.left + hover * band) / W) * 100 - 5))}%` }}>
-          <p className="font-bold text-slate-800">{dayLabel(days[hover])}</p>
+          <p className="font-semibold text-slate-800">{dayLabel(days[hover])}</p>
           {tooltip}
         </div>
       )}
@@ -85,7 +85,7 @@ export function NeuronsChart({ data, quota }: { data: DayPoint[]; quota: number 
   const point = hover !== null ? days[hover] : null;
   return (
     <figure>
-      <figcaption className="mb-1 text-sm font-bold text-[#0B1B3D]">Neuroni Cloudflare consumati al giorno</figcaption>
+      <figcaption className="mb-1 text-sm font-semibold text-[#0B1B3D]">Neuroni Cloudflare consumati al giorno</figcaption>
       <Frame ticks={ticks} top={top} days={days.map(d => d.day)} hover={hover} setHover={setHover}
         tooltip={point && <p className="text-slate-600">{point.cloudflareNeurons.toLocaleString('it-IT')} neuroni ({Math.round((point.cloudflareNeurons / quota) * 100)}% della quota) · {point.groqCalls} chiamate a Groq</p>}>
         {days.map((d, index) => {
@@ -119,7 +119,7 @@ export function QuestionsChart({ data }: { data: DayPoint[] }) {
   const point = hover !== null ? days[hover] : null;
   return (
     <figure>
-      <figcaption className="mb-1 text-sm font-bold text-[#0B1B3D]">Domande al giorno per esito</figcaption>
+      <figcaption className="mb-1 text-sm font-semibold text-[#0B1B3D]">Domande al giorno per esito</figcaption>
       <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700" aria-label="Legenda">
         {OUTCOMES.map(o => (
           <li key={o.key} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: o.color }} />{o.label}</li>

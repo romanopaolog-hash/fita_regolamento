@@ -49,9 +49,9 @@ export default function OfficialSourcesPanel({ sectionId, isAdmin }: { sectionId
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-bold uppercase text-[#0B1B3D]">Regolamenti ufficiali</h4>
+        <h4 className="text-xs font-semibold text-[#0B1B3D]">Regolamenti ufficiali</h4>
         {isAdmin && (
-          <a href="/fonti" className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100">
+          <a href="/fonti" className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">
             <Settings className="h-3.5 w-3.5" aria-hidden="true" /> Gestisci
           </a>
         )}
@@ -62,7 +62,7 @@ export default function OfficialSourcesPanel({ sectionId, isAdmin }: { sectionId
       {specific.length > 0 && <SourceList sources={specific} />}
       {general.length > 0 && (
         <>
-          <h5 className="pt-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Regolamenti generali</h5>
+          <h5 className="pt-1 text-[11px] font-semibold text-slate-500">Regolamenti generali</h5>
           <SourceList sources={general} />
         </>
       )}
@@ -86,16 +86,16 @@ function SourceItem({ source }: { source: Source }) {
   return (
     <li className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
       <div className="flex items-start gap-2.5">
-        <div className="shrink-0 rounded-lg bg-[#0B1B3D] p-2 text-[10px] font-black text-white">{source.body}</div>
+        <div className="shrink-0 rounded-lg bg-[#0B1B3D] p-2 text-[11px] font-semibold text-white">{source.body}</div>
         <div className="min-w-0">
-          <p className="[overflow-wrap:anywhere] text-sm font-bold text-[#0B1B3D]">{source.title}</p>
+          <p className="[overflow-wrap:anywhere] text-sm font-semibold text-[#0B1B3D]">{source.title}</p>
           <p className="text-xs text-slate-600">
             {BODIES[source.body] ?? source.body} · {current.versionLabel}
             {current.effectiveDate ? ` · in vigore dal ${formatDate(current.effectiveDate)}` : ''}
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2 text-xs font-bold">
+      <div className="flex flex-wrap gap-2 text-xs font-semibold">
         <a href={`/api/sources/file?version=${current.id}`} target="_blank" rel="noopener" className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-[#0B1B3D] px-3 text-white">
           <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Apri PDF
         </a>
