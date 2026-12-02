@@ -42,13 +42,13 @@ function parse(text: string): Block[] {
 }
 
 /** Grassetto, corsivo e riferimenti [n]. */
-function inline(text: string, maxRef: number): ReactNode[] {
+function inline(text: string, maxRef: number, anchor: (n: number) => string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|\[\d{1,2}\]|\*[^*\s][^*]*\*)/g);
   return parts.map((part, index) => {
     const ref = part.match(/^\[(\d{1,2})\]$/);
     if (ref && Number(ref[1]) >= 1 && Number(ref[1]) <= maxRef) {
       return (
-        <a key={index} href={`#fonte-${ref[1]}`} aria-label={`Fonte ${ref[1]}`}
+        <a key={index} href={`#${anchor(Number(ref[1]))}`} aria-label={`Fonte ${ref[1]}`}
           className="mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-px items-center justify-center rounded bg-slate-100 px-1 align-middle text-[11px] font-semibold text-[#0B1B3D] no-underline hover:bg-slate-200">
           {ref[1]}
         </a>
@@ -60,17 +60,17 @@ function inline(text: string, maxRef: number): ReactNode[] {
   });
 }
 
-export default function AnswerText({ text, sources }: { text: string; sources: number }) {
+export default function AnswerText({ text, sources, anchor }: { text: string; sources: number; anchor: (n: number) => string }) {
   return (
     <div className="space-y-3 text-[15px] leading-7 text-slate-800">
       {parse(text).map((block, index) => {
-        if (block.type === 'h') return <p key={index} className="font-semibold text-[#0B1B3D]">{inline(block.text, sources)}</p>;
-        if (block.type === 'p') return <p key={index}>{inline(block.lines.join(' '), sources)}</p>;
+        if (block.type === 'h') return <p key={index} className="font-semibold text-[#0B1B3D]">{inline(block.text, sources, anchor)}</p>;
+        if (block.type === 'p') return <p key={index}>{inline(block.lines.join(' '), sources, anchor)}</p>;
         const List = block.type;
         return (
           <List key={index} start={block.type === 'ol' ? block.start : undefined}
             className={`space-y-1.5 pl-5 marker:text-slate-400 ${block.type === 'ul' ? 'list-disc' : 'list-decimal marker:font-semibold'}`}>
-            {block.items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{inline(item, sources)}</li>)}
+            {block.items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{inline(item, sources, anchor)}</li>)}
           </List>
         );
       })}

@@ -1,20 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import Link from 'next/link';
 import AnswerText from './answer-text';
-import { ArrowLeft, BookOpen, Bot, FileText, Mic, Send, Square } from 'lucide-react';
-import { useUser } from '../../lib/portal-auth';
+import { BookOpen, Bot, FileText, Mic, Send, Square, X } from 'lucide-react';
 
-// Assistente AI: domande sui documenti ufficiali, risposte solo con citazioni verificate.
-// La conversazione resta solo in questa pagina: non viene salvata.
+// Assistente AI dentro il portale (pannello laterale su computer, foglio dal basso su telefono).
+// Risponde solo con articoli e documenti pubblicati, con citazioni verificate.
+// La conversazione resta finché la pagina è aperta: non viene salvata.
 
 type Citation = { n: number; kind?: 'article' | 'document'; title: string; url: string; excerpt: string; section?: string; versionLabel?: string; page?: number };
 
 /** Etichetta della fonte: articolo del portale (sezione) o documento ufficiale (versione e pagina). */
 const citationLabel = (c: Citation) => c.kind === 'article'
-  ? `[${c.n}] ${c.title} (articolo, sezione ${c.section})`
-  : `[${c.n}] ${c.title} (${c.versionLabel}), pagina ${c.page}`;
+  ? `${c.title} (articolo, sezione ${c.section})`
+  : `${c.title} (${c.versionLabel}), pagina ${c.page}`;
 type Reply =
   | { kind: 'answer'; text: string; citations: Citation[]; provider: string; remaining?: number }
   | { kind: 'not_found'; text: string; remaining?: number }
@@ -23,6 +23,8 @@ type Reply =
 type Turn = { question: string; reply: Reply | null };
 
 const MAX_SECONDS = 60;
+/** Trascinando il foglio verso il basso oltre questa distanza (px) si chiude. */
+const DRAG_CLOSE = 110;
 
 function preferredAudioType() {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -32,8 +34,18 @@ function preferredAudioType() {
   return '';
 }
 
-export default function AssistantChat() {
-  const { isLoaded, user } = useUser();
+/** Id dell'articolo da un link /?articolo=… */
+const articleIdOf = (url: string) => {
+  try { return new URL(url, 'http://x').searchParams.get('articolo'); } catch { return null; }
+};
+
+export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }: {
+  open: boolean;
+  onClose: () => void;
+  onOpenArticle: (articleId: string) => void;
+  /** Spostamento verticale del foglio durante il trascinamento (solo telefono); null a fine gesto. */
+  onDrag: (offset: number | null) => void;
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,13 +55,15 @@ export default function AssistantChat() {
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottom = useRef<HTMLDivElement | null>(null);
-  const isAdmin = user?.publicMetadata.role === 'admin';
-
-  useEffect(() => {
-    if (isLoaded && !user) window.location.assign('/sign-in');
-  }, [isLoaded, user]);
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  const dragStart = useRef<number | null>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [turns]);
+  useEffect(() => {
+    if (!open) return;
+    // Su telefono non si apre la tastiera da sola: copre metà del foglio.
+    if (window.matchMedia('(min-width: 768px)').matches) setTimeout(() => input.current?.focus(), 320);
+  }, [open]);
 
   const ask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -111,25 +125,43 @@ export default function AssistantChat() {
     stopTimer.current = setTimeout(() => media.state === 'recording' && media.stop(), MAX_SECONDS * 1000);
   };
 
-  if (!isLoaded || !user) return <main className="mx-auto w-full max-w-3xl p-6 text-sm text-slate-600">Caricamento assistente…</main>;
+  // Maniglia del foglio (telefono): trascinando in basso si chiude.
+  const dragHandlers = {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      dragStart.current = event.clientY;
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* il gesto funziona anche senza */ }
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (dragStart.current === null) return;
+      onDrag(Math.max(0, event.clientY - dragStart.current));
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (dragStart.current === null) return;
+      const offset = event.clientY - dragStart.current;
+      dragStart.current = null;
+      onDrag(null);
+      if (offset > DRAG_CLOSE) onClose();
+    },
+    onPointerCancel: () => { dragStart.current = null; onDrag(null); },
+  };
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#F4F6F9] text-slate-800">
-      <header className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-[#A60F2D]" aria-hidden="true" />
-            <h1 className="text-lg font-black text-[#0B1B3D]">Assistente AI</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Portale
-            </Link>
-          </div>
+    <div className="flex h-full min-h-0 flex-col text-slate-800">
+      <div {...dragHandlers} className="flex shrink-0 touch-none justify-center pt-2 pb-1 md:hidden" aria-hidden="true">
+        <span className="h-1.5 w-10 rounded-full bg-slate-300" />
+      </div>
+      <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-4 py-2.5 md:py-3">
+        <Bot className="h-5 w-5 shrink-0 text-[#A60F2D]" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold text-[#0B1B3D]">Assistente AI</h2>
+          <p className="text-xs text-slate-500">Risponde solo dagli articoli e dai documenti del portale</p>
         </div>
+        <button type="button" onClick={onClose} aria-label="Chiudi l’assistente" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </header>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
           <strong>Stai parlando con un sistema di intelligenza artificiale.</strong> Risponde solo con gli articoli del portale e i documenti ufficiali pubblicati nelle sezioni, e cita sempre la fonte.
           Le risposte possono contenere errori: <strong>fa fede il testo ufficiale</strong>. Non inserire dati personali.
@@ -139,23 +171,26 @@ export default function AssistantChat() {
 
         {turns.length === 0 && (
           <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            Fai una domanda sui regolamenti, per esempio: «Quante categorie di peso ci sono per i cadetti?»
+            Fai una domanda sui regolamenti, per esempio: «Come avviene il sorteggio delle forme?»
           </p>
         )}
 
         {turns.map((turn, index) => (
           <div key={index} className="space-y-2">
             <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#0B1B3D] px-4 py-2 text-sm text-white">{turn.question}</p>
-            {turn.reply ? <ReplyView reply={turn.reply} /> : <p className="text-sm text-slate-500" role="status">Cerco negli articoli e nei documenti…</p>}
+            {turn.reply
+              ? <ReplyView reply={turn.reply} turnIndex={index} onOpenArticle={onOpenArticle} />
+              : <p className="text-sm text-slate-500" role="status">Cerco negli articoli e nei documenti…</p>}
           </div>
         ))}
         <div ref={bottom} />
       </div>
 
-      <form onSubmit={ask} className="sticky bottom-0 border-t border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex w-full max-w-3xl items-end gap-2">
+      <form onSubmit={ask} className="shrink-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-end gap-2">
           <label className="sr-only" htmlFor="assistant-question">Domanda</label>
           <textarea
+            ref={input}
             id="assistant-question"
             value={question}
             onChange={event => setQuestion(event.target.value)}
@@ -164,7 +199,7 @@ export default function AssistantChat() {
             rows={2}
             placeholder={transcribing ? 'Trascrizione in corso…' : 'Scrivi la tua domanda…'}
             disabled={transcribing}
-            className="min-h-12 flex-1 resize-none rounded-lg border border-slate-300 p-2.5 text-sm"
+            className="min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-slate-300 p-2.5 text-base sm:text-sm"
           />
           <button
             type="button"
@@ -180,41 +215,51 @@ export default function AssistantChat() {
             <Send className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <p className="mx-auto mt-1 w-full max-w-3xl text-xs text-slate-500" role="status">
+        <p className="mt-1 text-xs text-slate-500" role="status">
           {recording ? `Registrazione in corso (massimo ${MAX_SECONDS} secondi): premi il quadrato per terminare.`
             : micError || 'Con il microfono la domanda viene trascritta nella casella: rileggila prima di inviarla.'}
         </p>
       </form>
-    </main>
+    </div>
   );
 }
 
-function ReplyView({ reply }: { reply: Reply }) {
+function ReplyView({ reply, turnIndex, onOpenArticle }: { reply: Reply; turnIndex: number; onOpenArticle: (id: string) => void }) {
   const style = reply.kind === 'answer' ? 'border-slate-200 bg-white'
     : reply.kind === 'error' ? 'border-red-200 bg-red-50 text-red-800'
       : 'border-amber-200 bg-amber-50';
   const citations = 'citations' in reply ? reply.citations : [];
+  const anchor = (n: number) => `fonte-${turnIndex}-${n}`;
   return (
-    <div className={`max-w-[95%] space-y-4 rounded-2xl rounded-bl-sm border px-4 py-3.5 text-sm leading-relaxed sm:px-5 ${style}`}>
-      {reply.kind === 'answer' ? <AnswerText text={reply.text} sources={citations.length ? Math.max(...citations.map(c => c.n)) : 0} /> : <p className="whitespace-pre-wrap">{reply.text}</p>}
+    <div className={`space-y-4 rounded-2xl rounded-bl-sm border px-4 py-3.5 text-sm leading-relaxed ${style}`}>
+      {reply.kind === 'answer'
+        ? <AnswerText text={reply.text} sources={citations.length ? Math.max(...citations.map(c => c.n)) : 0} anchor={anchor} />
+        : <p className="whitespace-pre-wrap">{reply.text}</p>}
       {citations.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-3">
           <p className="text-xs font-semibold text-slate-500">Fonti</p>
           <ol className="space-y-2">
-            {citations.map(citation => (
-              <li key={citation.n} id={`fonte-${citation.n}`} className="scroll-mt-4 text-[13px]">
-                <a href={citation.url} target={citation.kind === 'article' ? undefined : '_blank'} rel="noopener" className="inline-flex items-start gap-1.5 font-medium text-[#0B1B3D] underline decoration-slate-300 underline-offset-2 hover:decoration-[#0B1B3D]">
-                  {citation.kind === 'article'
-                    ? <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    : <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  {citationLabel(citation)}
-                </a>
-                <details className="mt-1 text-slate-600">
-                  <summary className="cursor-pointer">Mostra il passaggio</summary>
-                  <p className="mt-1 whitespace-pre-wrap rounded bg-slate-50 p-2">{citation.excerpt}{citation.excerpt.length >= 500 ? '…' : ''}</p>
-                </details>
-              </li>
-            ))}
+            {citations.map(citation => {
+              const articleId = citation.kind === 'article' ? articleIdOf(citation.url) : null;
+              const label = (
+                <>
+                  <span className="mt-px inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded bg-slate-100 px-1 text-[11px] font-semibold text-[#0B1B3D]">{citation.n}</span>
+                  {articleId ? <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  <span className="underline decoration-slate-300 underline-offset-2 group-hover:decoration-[#0B1B3D]">{citationLabel(citation)}</span>
+                </>
+              );
+              return (
+                <li key={citation.n} id={anchor(citation.n)} className="scroll-mt-4 text-[13px]">
+                  {articleId
+                    ? <button type="button" onClick={() => onOpenArticle(articleId)} className="group inline-flex items-start gap-1.5 text-left font-medium text-[#0B1B3D]">{label}</button>
+                    : <a href={citation.url} target="_blank" rel="noopener" className="group inline-flex items-start gap-1.5 font-medium text-[#0B1B3D]">{label}</a>}
+                  <details className="mt-1 pl-6 text-slate-600">
+                    <summary className="cursor-pointer text-xs">Mostra il passaggio</summary>
+                    <p className="mt-1 whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs">{citation.excerpt}{citation.excerpt.length >= 500 ? '…' : ''}</p>
+                  </details>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}

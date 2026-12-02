@@ -1,12 +1,7 @@
-import { Suspense } from 'react';
-import AssistantChat from './assistant-chat';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'Assistente AI · FITA Regolamento' };
-
+// L'assistente vive dentro il portale (pannello laterale o foglio dal basso):
+// questo indirizzo resta per chi lo ha salvato e apre il portale con l'assistente aperto.
 export default function AssistantPage() {
-  return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl p-6 text-sm text-slate-600">Caricamento assistente…</main>}>
-      <AssistantChat />
-    </Suspense>
-  );
+  redirect('/?assistente=1');
 }
