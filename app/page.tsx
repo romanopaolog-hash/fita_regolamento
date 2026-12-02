@@ -64,6 +64,7 @@ function getArticleSubtitle(article: { description?: string }) {
 import InstallAppButton from './install-app-button';
 import { ArchivePicker, OfficialDocumentCard, useOfficialSources } from './official-sources-panel';
 import AssistantPanel from './assistente/assistant-chat';
+import FormattingGuide from './formatting-guide';
 import { ARTICLE_REPORT_MAX_LENGTH } from '../lib/article-report';
 import { uploadArticleMedia } from '../lib/article-media';
 import { getSectionTabs, hasSectionTab, SECTION_TAB_TYPES, type SectionTab, type SectionTabKind } from '../lib/section-tabs';
@@ -3288,7 +3289,7 @@ export default function FitaTaekwondoApp() {
                     </div>
                   </div>
                   <textarea ref={articleContentInputRef} id="article-content" required rows={9} value={formContent} onKeyDown={handleArticleContentKeyDown} onChange={(e) => setFormContent(e.target.value)} className="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-lg text-slate-800 resize-y focus:outline-none focus:border-[#0B1B3D]" />
-                  <p className="mt-1 text-[10px] text-slate-500">Invio continua l’elenco; Invio su un punto vuoto lo chiude. Shift+Invio inserisce un normale a capo.</p>
+                  <FormattingGuide />
                 </div>
 
                 <div>
@@ -3555,6 +3556,7 @@ export default function FitaTaekwondoApp() {
                     <button type="button" onClick={() => insertContentLink('news')} title="Inserisci collegamento a un articolo o sito web" className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><LinkIcon className="inline h-3.5 w-3.5" /> Link</button>
                   </div>
                   <textarea ref={newsContentInputRef} required rows={4} placeholder="Inserisci il testo completo..." value={newsContent} onChange={(e) => setNewsContent(e.target.value)} className="w-full bg-slate-50 border p-2 rounded text-slate-800" />
+                  <FormattingGuide lists={false} />
                 </div>
 
                 <fieldset disabled={newsPublishing} className="min-w-0 space-y-2">
