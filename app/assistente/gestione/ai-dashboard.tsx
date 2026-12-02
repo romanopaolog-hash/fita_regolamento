@@ -103,8 +103,8 @@ export default function AiDashboard() {
             <button type="button" onClick={refresh} disabled={refreshing} aria-busy={refreshing} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70">
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /> {refreshing ? 'Aggiorno…' : 'Aggiorna'}
             </button>
-            <Link href="/assistente" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Assistente
+            <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1B3D] px-3 text-sm font-bold text-white hover:bg-slate-800">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Portale
             </Link>
           </div>
         </header>

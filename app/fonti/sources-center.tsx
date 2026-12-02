@@ -259,11 +259,14 @@ function SourceRow({ source, isAdmin, publishedIn, targets, onDone, onError }: {
   const previous = source.versions.filter(v => v.status === 'superseded');
   const review = source.versions.filter(v => v.status === 'draft');
   const rejected = source.versions.filter(v => v.status === 'rejected');
-  const canDelete = isAdmin && !current && previous.length === 0;
+  const canDelete = isAdmin;
   const latest = review[0] ?? current;
 
   const remove = async () => {
-    if (!window.confirm(`Eliminare "${source.title}" e le sue bozze?`)) return;
+    const warning = current || previous.length
+      ? `Eliminare definitivamente “${source.title}”?\n\nSi cancellano tutte le versioni, anche quella in vigore${publishedIn.length ? `; il documento sparisce da ${publishedIn.map(p => p.label).join(', ')}` : ''} e l’assistente AI non lo userà più. L’operazione non si può annullare.`
+      : `Eliminare “${source.title}” e le sue bozze?`;
+    if (!window.confirm(warning)) return;
     try { await send('/api/sources', 'DELETE', { id: source.id }); await onDone('Documento eliminato.'); }
     catch (error) { onError(error instanceof Error ? error.message : 'Eliminazione non riuscita.'); }
   };
