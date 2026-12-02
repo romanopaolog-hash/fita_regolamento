@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink, FileText, History } from 'lucide-react';
 import { useUser } from '../../lib/portal-auth';
+import DiscoveryPanel from './discovery-panel';
 
 // Archivio dei documenti ufficiali (WT, FITA, ETU), solo per gli admin: importazione, revisione e approvazione.
 // Un documento arriva agli utenti (e all'assistente AI) solo quando un admin lo pubblica in una sezione.
@@ -140,6 +141,7 @@ export default function SourcesCenter() {
             <NewSourceForm onDone={done} />
           </section>
         )}
+        {isAdmin && <DiscoveryPanel onDone={done} />}
 
         <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Cerca per titolo…" aria-label="Cerca per titolo" className="min-h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm" />

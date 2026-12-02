@@ -49,7 +49,9 @@ from content_history h where h.id = 123 and d.key = h.key;
 
 ## Documenti ufficiali
 
-La pagina `/fonti` raccoglie i regolamenti originali in PDF (WT, FITA, ETU). Un admin crea il documento e importa il PDF dal computer o da un link ufficiale; il PDF diventa una bozza, con il testo di ogni pagina salvato in `source_pages`. Quando l'admin la approva diventa la versione in vigore e la precedente passa allo storico. L'importazione da link accetta solo https e gli host in `SOURCE_URL_HOSTS` (predefiniti: `worldtaekwondo.org`, `taekwondoitalia.it`) e scarica il file una sola volta, su richiesta dell'admin.
+La pagina `/fonti` raccoglie i regolamenti originali in PDF (WT, FITA, ETU). Un admin crea il documento e importa il PDF dal computer o da un link ufficiale; il PDF diventa una bozza, con il testo di ogni pagina salvato in `source_pages`. Quando l'admin la approva diventa la versione in vigore e la precedente passa allo storico. L'importazione da link accetta solo https e gli host in `SOURCE_URL_HOSTS` (predefiniti: `worldtaekwondo.org`, `taekwondoitalia.it`, `taekwondocampano.it`) e scarica il file una sola volta, su richiesta dell'admin.
+
+Il pulsante **Cerca nuovi documenti** (solo admin, in `/fonti`) legge su richiesta le pagine dei regolamenti di World Taekwondo (Rules and Regulations: Kyorugi, Poomsae, Para Taekwondo, Referee; lettura autorizzata dalla WT), della FITA (regolamenti delle competizioni nazionali e Carte Federali) e l'elenco dei PDF recenti del Comitato regionale Campania. Propone i documenti non ancora in archivio (WT e FITA già spuntati, quelli regionali da scegliere a mano perché comprendono elenchi di atleti) e li importa come bozze uno alla volta, saltando i doppioni per link o per contenuto. Codice: `lib/source-discovery.ts`, `app/api/sources/discover`.
 
 ## Assistente AI
 
