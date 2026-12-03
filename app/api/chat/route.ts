@@ -33,9 +33,9 @@ export async function POST(request: Request) {
       await recordLimitReached();
       return fail(`Hai raggiunto il limite di ${quota.limit} domande per oggi. Riprova domani.`, 429);
     }
-    // Documenti solo se l'admin li permette e l'utente non li ha esclusi dalla sua chat.
+    // Documenti solo se l'admin li permette e l'utente li ha accesi nella sua chat (di default sono spenti).
     const { documentsEnabled } = await getAiSettings();
-    const answer = await answerQuestion(question, documentsEnabled && body.includeDocuments !== false);
+    const answer = await answerQuestion(question, documentsEnabled && body.includeDocuments === true);
     return Response.json({ ...answer, remaining: Math.max(0, quota.limit - quota.used) }, { headers: noStore });
   } catch (error) {
     console.error('[chat] failed', error);
