@@ -54,10 +54,11 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
   const [micError, setMicError] = useState('');
   // Documenti ufficiali: l'admin li permette (per tutti); ogni utente può escluderli dalla propria chat.
   const [documentsAllowed, setDocumentsAllowed] = useState(false);
-  const [includeDocuments, setIncludeDocuments] = useState(true);
+  // Di default solo gli articoli: i documenti si aggiungono accendendo l'interruttore.
+  const [includeDocuments, setIncludeDocuments] = useState(false);
   useEffect(() => {
     if (!open) return;
-    try { setIncludeDocuments(window.localStorage.getItem('fita_ai_documents') !== 'no'); } catch {}
+    try { setIncludeDocuments(window.localStorage.getItem('fita_ai_documents') === 'yes'); } catch {}
     void fetch('/api/chat', { cache: 'no-store', credentials: 'same-origin' })
       .then(response => response.ok ? response.json() : null)
       .then((result: { documentsEnabled?: boolean } | null) => setDocumentsAllowed(result?.documentsEnabled !== false))
