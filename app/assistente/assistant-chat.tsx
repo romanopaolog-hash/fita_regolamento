@@ -52,6 +52,21 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [micError, setMicError] = useState('');
+  // Documenti ufficiali: l'admin li permette (per tutti); ogni utente può escluderli dalla propria chat.
+  const [documentsAllowed, setDocumentsAllowed] = useState(false);
+  const [includeDocuments, setIncludeDocuments] = useState(true);
+  useEffect(() => {
+    if (!open) return;
+    try { setIncludeDocuments(window.localStorage.getItem('fita_ai_documents') !== 'no'); } catch {}
+    void fetch('/api/chat', { cache: 'no-store', credentials: 'same-origin' })
+      .then(response => response.ok ? response.json() : null)
+      .then((result: { documentsEnabled?: boolean } | null) => setDocumentsAllowed(result?.documentsEnabled !== false))
+      .catch(() => {});
+  }, [open]);
+  const toggleDocuments = () => setIncludeDocuments(value => {
+    try { window.localStorage.setItem('fita_ai_documents', value ? 'no' : 'yes'); } catch {}
+    return !value;
+  });
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottom = useRef<HTMLDivElement | null>(null);
@@ -81,7 +96,7 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
     setQuestion('');
     setTurns(current => [...current, { question: text, reply: null }]);
     const response = await fetch('/api/chat', {
-      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: text }),
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: text, includeDocuments: documentsAllowed && includeDocuments }),
     }).catch(() => null);
     const result = await response?.json().catch(() => null) as (Reply & { error?: string }) | null;
     const reply: Reply = response?.ok && result
@@ -185,6 +200,21 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
         </button>
       </header>
       </div>
+
+      {documentsAllowed && (
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
+          <span className="text-xs text-slate-600">
+            {includeDocuments ? 'Cerco negli articoli e nei documenti ufficiali' : 'Cerco solo negli articoli del portale'}
+          </span>
+          <button type="button" role="switch" aria-checked={includeDocuments} onClick={toggleDocuments}
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#0B1B3D] hover:bg-slate-100">
+            Documenti
+            <span aria-hidden="true" className={`relative h-4 w-7 rounded-full transition-colors duration-200 ${includeDocuments ? 'bg-[#0B1B3D]' : 'bg-slate-300'}`}>
+              <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${includeDocuments ? 'translate-x-3' : 'translate-x-0'}`} />
+            </span>
+          </button>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">

@@ -199,13 +199,16 @@ async function archive(question: string, answer: ChatAnswer) {
 }
 
 /** Ricerca per parole (modalità ricerca): prima gli articoli del portale, poi i documenti pubblicati. */
-async function searchByWords(question: string): Promise<Passage[]> {
+async function searchByWords(question: string, withDocuments: boolean): Promise<Passage[]> {
   const words = keywords(question);
   if (!words.length) return [];
-  const articles = await searchArticlesByWords(words, MAX_ARTICLE_EXCERPTS);
-  const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: words.join(' or '), p_count: 20 });
-  if (error) throw error;
-  const documents = (await onlyPublished(data as Excerpt[])).slice(0, MAX_EXCERPTS - articles.length);
+  const articles = await searchArticlesByWords(words, withDocuments ? MAX_ARTICLE_EXCERPTS : MAX_EXCERPTS);
+  let documents: Excerpt[] = [];
+  if (withDocuments) {
+    const { data, error } = await supabaseAdmin().rpc('search_source_chunks', { p_query: words.join(' or '), p_count: 20 });
+    if (error) throw error;
+    documents = (await onlyPublished(data as Excerpt[])).slice(0, MAX_EXCERPTS - articles.length);
+  }
   return [
     ...articles.map(hit => ({ kind: 'article' as const, hit })),
     ...documents.map(excerpt => ({ kind: 'document' as const, excerpt })),
@@ -221,13 +224,17 @@ function searchModeAnswer(passages: Passage[]): ChatAnswer {
   };
 }
 
-export async function answerQuestion(question: string): Promise<ChatAnswer> {
-  const answer = await buildAnswer(question);
+/**
+ * withDocuments: se false l'assistente usa solo gli articoli del portale (scelta dell'admin per tutti,
+ * o dell'utente per la propria chat), senza PDF e altri documenti ufficiali.
+ */
+export async function answerQuestion(question: string, withDocuments = true): Promise<ChatAnswer> {
+  const answer = await buildAnswer(question, withDocuments);
   await archive(question, answer);
   return answer;
 }
 
-async function buildAnswer(question: string): Promise<ChatAnswer> {
+async function buildAnswer(question: string, withDocuments: boolean): Promise<ChatAnswer> {
   const started = Date.now();
 
   // 1. Passaggi più vicini alla domanda (per significato; per parole se l'AI non è disponibile).
@@ -235,12 +242,16 @@ async function buildAnswer(question: string): Promise<ChatAnswer> {
   let excerpts: Passage[];
   try {
     const [vector] = await embed([question]);
-    const articles = (await searchArticles(vector, MAX_ARTICLE_EXCERPTS))
+    // Solo articoli: si possono usare più passaggi, perché non c'è da lasciare spazio ai documenti.
+    const articles = (await searchArticles(vector, withDocuments ? MAX_ARTICLE_EXCERPTS : MAX_EXCERPTS))
       .filter(hit => hit.score >= ARTICLE_MIN_SIMILARITY);
-    const { data, error } = await supabaseAdmin().rpc('match_source_chunks', { p_embedding: JSON.stringify(vector), p_count: 20 });
-    if (error) throw error;
-    const documents = (await onlyPublished((data as Excerpt[]).filter(excerpt => (excerpt.similarity ?? 0) >= MIN_SIMILARITY)))
-      .slice(0, MAX_EXCERPTS - articles.length);
+    let documents: Excerpt[] = [];
+    if (withDocuments) {
+      const { data, error } = await supabaseAdmin().rpc('match_source_chunks', { p_embedding: JSON.stringify(vector), p_count: 20 });
+      if (error) throw error;
+      documents = (await onlyPublished((data as Excerpt[]).filter(excerpt => (excerpt.similarity ?? 0) >= MIN_SIMILARITY)))
+        .slice(0, MAX_EXCERPTS - articles.length);
+    }
     excerpts = [
       ...articles.map(hit => ({ kind: 'article' as const, hit })),
       ...documents.map(excerpt => ({ kind: 'document' as const, excerpt })),
@@ -248,7 +259,7 @@ async function buildAnswer(question: string): Promise<ChatAnswer> {
     if (process.env.CHAT_DEBUG === '1') console.log('[chat] passaggi', excerpts.map(p => p.kind === 'article' ? `A ${p.hit.score.toFixed(3)} ${p.hit.title}` : `D ${p.excerpt.similarity?.toFixed(3)} ${p.excerpt.source_title}`));
   } catch (error) {
     if (!(error instanceof AiError)) throw error;
-    const answer = searchModeAnswer(await searchByWords(question));
+    const answer = searchModeAnswer(await searchByWords(question, withDocuments));
     await logEvent(answer.kind === 'search' ? 'ricerca' : 'non_trovato', null, answer.kind === 'search' ? answer.citations.length : 0, started);
     return answer;
   }
