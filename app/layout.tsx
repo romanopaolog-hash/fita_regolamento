@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { themeBootstrap } from "../lib/portal-theme";
 import LegalUpdateNotice from "./legal-update-notice";
+import UpdateNotice from "./update-notice";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body className="min-h-full flex flex-col">
-        <PortalAuthProvider>{children}<Suspense fallback={null}><LegalUpdateNotice /></Suspense></PortalAuthProvider>
+        <PortalAuthProvider>{children}<Suspense fallback={null}><LegalUpdateNotice /></Suspense><UpdateNotice /></PortalAuthProvider>
       </body>
     </html>
   );
