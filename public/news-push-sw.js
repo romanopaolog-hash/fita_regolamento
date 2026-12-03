@@ -18,10 +18,10 @@ self.addEventListener('push', event => {
     const item = await getNewsNotice(event).catch(() => null);
     const category = typeof item?.category === 'string' ? item.category.trim().slice(0, 60) : '';
     const title = typeof item?.title === 'string' ? item.title.trim().slice(0, 250) : '';
-    await self.registration.showNotification(category ? 'FITA · ' + category : 'FITA Regolamento', {
-      body: title || 'Nuova notizia nel portale FITA.',
-      icon: '/fita-home-icon.png',
-      badge: '/fita-notification-tie.png',
+    await self.registration.showNotification(category ? 'Arbitri TKD · ' + category : 'Arbitri TKD', {
+      body: title || 'Nuova notizia nel portale Arbitri TKD.',
+      icon: '/tkd-home-icon.png',
+      badge: '/tkd-notification-badge.png',
       tag: item?.id ? 'fita-' + item.id : 'fita-news',
     });
   })());

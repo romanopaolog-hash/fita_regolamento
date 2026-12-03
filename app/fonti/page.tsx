@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import SourcesCenter from './sources-center';
 
-export const metadata = { title: 'Documenti ufficiali · FITA Regolamento' };
+export const metadata = { title: 'Documenti ufficiali · Arbitri TKD' };
 
 export default function SourcesPage() {
   return (

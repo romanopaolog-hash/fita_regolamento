@@ -188,7 +188,7 @@ export default function ProfileCenter() {
         </header>
 
         <section aria-labelledby="fita-region-title" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <h2 id="fita-region-title" className="text-lg font-bold text-[#0B1B3D]">Dati FITA</h2>
+          <h2 id="fita-region-title" className="text-lg font-bold text-[#0B1B3D]">Dati arbitrali</h2>
           <form onSubmit={savePreferences} className="mt-3 space-y-3">
             <div className="w-full max-w-sm">
               <label htmlFor="profile-region" className="mb-1 block text-sm font-semibold text-slate-700">Regione / Comitato</label>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { LegalPage, LegalSection } from '../legal-page';
 import { getLegalContacts, LEGAL_VERSION, MINIMUM_AGE } from '../../lib/legal';
 
-export const metadata: Metadata = { title: 'Informativa privacy · FITA Regolamento' };
+export const metadata: Metadata = { title: 'Informativa privacy · Arbitri TKD' };
 
 export default function PrivacyPage() {
   const { controller, email } = getLegalContacts();
@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="1. Titolare del trattamento e contatti">
         <p>Titolare: {controller}. Per qualsiasi richiesta sulla privacy, compreso l’esercizio dei tuoi diritti: {mail}.</p>
-        <p>Il portale è un’iniziativa non ufficiale, gratuita e senza scopo di lucro. Non è un servizio della Federazione Italiana Taekwondo (FITA) né di World Taekwondo (WT).</p>
+        <p>Il portale è un’iniziativa non ufficiale, gratuita e senza scopo di lucro. Non è un servizio della Federazione Italiana Taekwondo (FITA) né di World Taekwondo (WT) e non è affiliato a questi enti.</p>
       </LegalSection>
 
       <LegalSection title="2. Quali dati trattiamo">
