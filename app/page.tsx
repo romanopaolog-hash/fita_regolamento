@@ -3450,7 +3450,7 @@ export default function FitaTaekwondoApp() {
       <footer className="hidden md:block bg-[#0B1B3D] text-slate-400 text-xs py-6 border-t border-slate-800 w-full mt-auto">
         <div className="max-w-7xl mx-auto pl-6 pr-60 flex items-center justify-between gap-4">
           <div>
-            <p className="text-white font-bold">Arbitri TKD © 2026</p>
+            <p className="text-white font-bold">Portale Arbitrale © 2026</p>
             <p className="text-[11px] text-slate-400">Progetto indipendente, non affiliato a FITA né a World Taekwondo</p>
           </div>
           <p className="text-[11px] text-slate-400">Regolamento Kyorugi • VR • Poomsae • Freestyle</p>
