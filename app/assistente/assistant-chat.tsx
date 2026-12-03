@@ -54,20 +54,21 @@ export default function AssistantPanel({ open, onClose, onOpenArticle, onDrag }:
   const [micError, setMicError] = useState('');
   // Documenti ufficiali: l'admin li permette (per tutti); ogni utente può escluderli dalla propria chat.
   const [documentsAllowed, setDocumentsAllowed] = useState(false);
-  // Di default solo gli articoli: i documenti si aggiungono accendendo l'interruttore.
+  // Di default solo gli articoli. L'interruttore vale finché l'app o la pagina resta aperta:
+  // a ogni nuovo avvio riparte spento (la scelta non viene ricordata).
   const [includeDocuments, setIncludeDocuments] = useState(false);
   useEffect(() => {
+    // Toglie la preferenza salvata dalle versioni precedenti, che la ricordavano.
+    try { window.localStorage.removeItem('fita_ai_documents'); } catch {}
+  }, []);
+  useEffect(() => {
     if (!open) return;
-    try { setIncludeDocuments(window.localStorage.getItem('fita_ai_documents') === 'yes'); } catch {}
     void fetch('/api/chat', { cache: 'no-store', credentials: 'same-origin' })
       .then(response => response.ok ? response.json() : null)
       .then((result: { documentsEnabled?: boolean } | null) => setDocumentsAllowed(result?.documentsEnabled !== false))
       .catch(() => {});
   }, [open]);
-  const toggleDocuments = () => setIncludeDocuments(value => {
-    try { window.localStorage.setItem('fita_ai_documents', value ? 'no' : 'yes'); } catch {}
-    return !value;
-  });
+  const toggleDocuments = () => setIncludeDocuments(value => !value);
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottom = useRef<HTMLDivElement | null>(null);
