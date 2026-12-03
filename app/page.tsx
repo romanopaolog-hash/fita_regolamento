@@ -2283,7 +2283,7 @@ export default function FitaTaekwondoApp() {
                 TKD
               </div>
               <div>
-                <h1 className="text-sm sm:text-xl font-black tracking-tight text-[#0B1B3D] leading-tight">ARBITRI TKD</h1>
+                <h1 className="text-sm sm:text-xl font-black tracking-tight text-[#0B1B3D] leading-tight">PORTALE ARBITRALE</h1>
                 <p className="text-[10px] sm:text-xs text-slate-500 font-medium hidden sm:block">Regolamenti & Materiali Didattici</p>
               </div>
             </div>
