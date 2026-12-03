@@ -217,9 +217,17 @@ function renderFormattedText(content: string, onArticleLink?: (id: string) => vo
   });
 }
 
+/** Simboli accettati per gli elenchi puntati (anche quelli incollati da Word o da un PDF). */
+const BULLET_SYMBOLS = '-*+•–—◦▪▫‣⁃·●○■□►▸➢➤✓✔→';
+/** Una riga di elenco: rientro, simbolo o numero o lettera, testo. */
+const LIST_ITEM = new RegExp(`^(\\s*)([${BULLET_SYMBOLS.replace(/[-\\\]^]/g, '\\$&')}]|\\d+[.)]|[a-zA-Z][.)])\\s+(.+)$`);
+
+/** Inizio di una riga di elenco, anche se il punto è ancora vuoto (per Tab e Maiusc+Tab nell'editor). */
+const LIST_MARKER = new RegExp(`^(\\s*)([${BULLET_SYMBOLS.replace(/[-\\\]^]/g, '\\$&')}]|\\d+[.)]|[a-zA-Z][.)])(\\s|$)`);
+
 function renderRichContent(content: string, onArticleLink?: (id: string) => void): React.ReactNode[] {
   type ListItem = { text: string; children: ListBlock[] };
-  type ListBlock = { type: 'unordered' | 'ordered'; indent: number; start: number; items: ListItem[] };
+  type ListBlock = { type: 'unordered' | 'ordered'; style: 'decimal' | 'lower-alpha' | 'upper-alpha' | 'bullet'; indent: number; start: number; items: ListItem[] };
   type RenderBlock = { type: 'paragraph'; lines: string[] } | { type: 'list'; list: ListBlock } | { type: 'divider' } | { type: 'heading'; level: 1 | 2 | 3; text: string };
   const blocks: RenderBlock[] = [];
   const listStack: Array<{ indent: number; list: ListBlock; container: ListBlock[] }> = [];
@@ -245,7 +253,7 @@ function renderRichContent(content: string, onArticleLink?: (id: string) => void
       blocks.push({ type: 'divider' });
       continue;
     }
-    const match = line.match(/^(\s*)([-*+•–—]|\d+[.)]|[a-zA-Z][.)])\s+(.+)$/);
+    const match = line.match(LIST_ITEM);
     if (match) {
       if (paragraph) {
         blocks.push({ type: 'paragraph', lines: paragraph });
@@ -254,20 +262,23 @@ function renderRichContent(content: string, onArticleLink?: (id: string) => void
       const indent = match[1].replace(/\t/g, '    ').length;
       const marker = match[2];
       const listType = /^\d/.test(marker) || /^[a-zA-Z][.)]$/.test(marker) ? 'ordered' : 'unordered';
-      const numberStart = /^\d+/.test(marker) ? Number.parseInt(marker, 10) : 1;
+      // Lettere: a) b) restano lettere (minuscole o maiuscole), con il punto di partenza giusto.
+      const style: ListBlock['style'] = /^\d/.test(marker) ? 'decimal' : /^[a-z][.)]$/.test(marker) ? 'lower-alpha' : /^[A-Z][.)]$/.test(marker) ? 'upper-alpha' : 'bullet';
+      const numberStart = /^\d+/.test(marker) ? Number.parseInt(marker, 10)
+        : style === 'lower-alpha' || style === 'upper-alpha' ? marker.toLowerCase().charCodeAt(0) - 96 : 1;
 
       while (listStack.length > 0 && indent < listStack[listStack.length - 1].indent) listStack.pop();
       let stackEntry = listStack[listStack.length - 1];
       if (!stackEntry || indent > stackEntry.indent) {
         const parentItem = stackEntry?.list.items[stackEntry.list.items.length - 1];
         const container = parentItem ? parentItem.children : [];
-        const list: ListBlock = { type: listType, indent, start: numberStart, items: [] };
+        const list: ListBlock = { type: listType, style, indent, start: numberStart, items: [] };
         if (parentItem) container.push(list);
         else blocks.push({ type: 'list', list });
         stackEntry = { indent, list, container };
         listStack.push(stackEntry);
-      } else if (stackEntry.list.type !== listType) {
-        const list: ListBlock = { type: listType, indent, start: numberStart, items: [] };
+      } else if (stackEntry.list.type !== listType || stackEntry.list.style !== style) {
+        const list: ListBlock = { type: listType, style, indent, start: numberStart, items: [] };
         if (listStack.length === 1) blocks.push({ type: 'list', list });
         else stackEntry.container.push(list);
         stackEntry = { indent, list, container: stackEntry.container };
@@ -292,16 +303,21 @@ function renderRichContent(content: string, onArticleLink?: (id: string) => void
 
   if (paragraph) blocks.push({ type: 'paragraph', lines: paragraph });
 
-  const renderList = (list: ListBlock, key: string): React.ReactNode => {
+  // I sottopunti hanno un simbolo diverso per livello (pallino, cerchio, quadrato), così si distinguono.
+  const BULLET_BY_LEVEL = ['list-disc', 'list-[circle]', 'list-[square]'];
+  const renderList = (list: ListBlock, key: string, level = 0): React.ReactNode => {
     const items = list.items.map((item, index) => (
       <li key={index} className="pl-1">
         {renderFormattedText(item.text, onArticleLink)}
-        {item.children.map((child, childIndex) => renderList(child, `${key}-${index}-${childIndex}`))}
+        {item.children.map((child, childIndex) => renderList(child, `${key}-${index}-${childIndex}`, level + 1))}
       </li>
     ));
-    return list.type === 'ordered'
-      ? <ol key={key} start={list.start} className="my-1 list-decimal space-y-1 pl-6 marker:font-semibold marker:text-slate-500">{items}</ol>
-      : <ul key={key} className="my-1 list-disc space-y-1 pl-6 marker:text-slate-500">{items}</ul>;
+    const nested = level > 0 ? 'mt-1' : 'my-1';
+    if (list.type === 'ordered') {
+      const marker = list.style === 'lower-alpha' ? 'list-[lower-alpha]' : list.style === 'upper-alpha' ? 'list-[upper-alpha]' : 'list-decimal';
+      return <ol key={key} start={list.start} className={`${nested} ${marker} space-y-1 pl-6 marker:font-semibold marker:text-slate-500`}>{items}</ol>;
+    }
+    return <ul key={key} className={`${nested} ${BULLET_BY_LEVEL[level % BULLET_BY_LEVEL.length]} space-y-1 pl-6 marker:text-slate-500`}>{items}</ul>;
   };
 
   return blocks.map((block, index) => block.type === 'divider'
@@ -1560,7 +1576,34 @@ export default function FitaTaekwondoApp() {
     }
   };
 
+  // Con il modulo dell'articolo aperto la pagina sotto non scorre.
+  useEffect(() => {
+    if (!isEditingModalOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [isEditingModalOpen]);
+
   const handleArticleContentKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Tab / Maiusc+Tab su una riga di elenco: sottopunto (rientro di 2 spazi) o ritorno al livello sopra.
+    if (e.key === 'Tab' && !e.nativeEvent.isComposing) {
+      const textarea = e.currentTarget;
+      const start = textarea.selectionStart;
+      const lineStart = formContent.lastIndexOf('\n', start - 1) + 1;
+      const lineBreak = formContent.indexOf('\n', start);
+      const line = formContent.slice(lineStart, lineBreak === -1 ? formContent.length : lineBreak);
+      if (!LIST_MARKER.test(line)) return;
+      e.preventDefault();
+      const removed = e.shiftKey ? (line.match(/^ {1,2}|^\t/)?.[0].length ?? 0) : 0;
+      if (e.shiftKey && !removed) return;
+      const updated = e.shiftKey
+        ? formContent.slice(0, lineStart) + line.slice(removed) + formContent.slice(lineStart + line.length)
+        : formContent.slice(0, lineStart) + '  ' + formContent.slice(lineStart);
+      const caret = Math.max(lineStart, start + (e.shiftKey ? -removed : 2));
+      setFormContent(updated);
+      requestAnimationFrame(() => { textarea.focus(); textarea.setSelectionRange(caret, caret); });
+      return;
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
     const textarea = e.currentTarget;
     const start = textarea.selectionStart;
@@ -1570,7 +1613,7 @@ export default function FitaTaekwondoApp() {
     const lineBreak = formContent.indexOf('\n', start);
     const lineEnd = lineBreak === -1 ? formContent.length : lineBreak;
     const line = formContent.slice(lineStart, lineEnd);
-    const marker = line.match(/^(\s*)(•\s+|[-*]\s+|(\d+)([.)])\s+)/);
+    const marker = line.match(new RegExp(`^(\\s*)([${BULLET_SYMBOLS.replace(/[-\\\]^]/g, '\\$&')}]\\s+|(\\d+)([.)])\\s+|([a-zA-Z])([.)])\\s+)`));
     if (!marker) return;
 
     e.preventDefault();
@@ -1585,7 +1628,9 @@ export default function FitaTaekwondoApp() {
     } else {
       const nextMarker = marker[3]
         ? marker[1] + (Number(marker[3]) + 1) + marker[4] + ' '
-        : marker[0];
+        : marker[5] && /[a-yA-Y]/.test(marker[5])
+          ? marker[1] + String.fromCharCode(marker[5].charCodeAt(0) + 1) + marker[6] + ' '
+          : marker[0];
       updated = formContent.slice(0, start) + '\n' + nextMarker + formContent.slice(start);
       caret = start + 1 + nextMarker.length;
     }
@@ -1618,25 +1663,6 @@ export default function FitaTaekwondoApp() {
     });
   };
 
-  const insertBulletAtCursor = () => {
-    const textarea = articleContentInputRef.current;
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const before = formContent.slice(0, start);
-    const after = formContent.slice(end);
-    const prefix = !before || before.endsWith('\n') ? '' : '\n';
-    const insertion = `${prefix}• `;
-    const updated = `${before}${insertion}${after}`;
-    const caret = start + insertion.length;
-    const scrollTop = textarea.scrollTop;
-    setFormContent(updated);
-    requestAnimationFrame(() => {
-      textarea.focus({ preventScroll: true });
-      textarea.setSelectionRange(caret, caret);
-      textarea.scrollTop = scrollTop;
-    });
-  };
 
   const insertDividerAtCursor = () => {
     const textarea = articleContentInputRef.current;
@@ -3284,7 +3310,6 @@ export default function FitaTaekwondoApp() {
                       <button type="button" onClick={() => applyContentFormat('italic')} title="Corsivo" aria-label="Applica corsivo" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm italic text-slate-700 hover:bg-slate-50">I</button>
                       <button type="button" onClick={() => applyContentFormat('underline')} title="Sottolineato" aria-label="Applica sottolineato" className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm underline text-slate-700 hover:bg-slate-50">U</button>
                       <button type="button" onClick={() => insertContentLink('article')} title="Inserisci collegamento a un articolo o sito web" className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><LinkIcon className="inline h-3.5 w-3.5" /> Link</button>
-                      <button type="button" onClick={insertBulletAtCursor} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">+ Inserisci punto elenco</button>
                       <button type="button" onClick={insertDividerAtCursor} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">+ Separatore</button>
                     </div>
                   </div>
