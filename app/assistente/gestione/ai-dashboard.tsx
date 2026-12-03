@@ -23,6 +23,7 @@ type Stats = {
   history: Array<{ day: string; questions: number; answered: number; notFound: number; searchMode: number; limitReached: number; errors: number; cloudflareNeurons: number; groqCalls: number; transcriptions: number; audioMinutes: number }>;
   index: Array<{ versionId: string; title: string; versionLabel: string; pages: number; emptyPages: number; chunks: number }>;
   articles: { articles: number; chunks: number };
+  settings: { documentsEnabled: boolean };
 };
 
 const PROVIDER_LABEL = { cloudflare: 'Cloudflare Workers AI', groq: 'Groq (riserva)', ricerca: 'Solo ricerca (AI non disponibile)' };
@@ -42,6 +43,24 @@ export default function AiDashboard() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [savingSources, setSavingSources] = useState(false);
+
+  /** Interruttore per tutti: l'assistente usa anche i documenti ufficiali, oppure solo gli articoli. */
+  const setDocuments = async (documentsEnabled: boolean) => {
+    setSavingSources(true);
+    setMessage('');
+    const response = await fetch('/api/admin/ai', {
+      method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ documentsEnabled }),
+    }).catch(() => null);
+    const result = await response?.json().catch(() => null) as { settings?: { documentsEnabled: boolean }; error?: string } | null;
+    if (response?.ok && result?.settings) {
+      setStats(current => current ? { ...current, settings: result.settings! } : current);
+      setMessage(documentsEnabled ? 'L’assistente usa di nuovo anche i documenti ufficiali pubblicati.' : 'Da ora l’assistente usa solo gli articoli scritti nel portale.');
+    } else {
+      setError(result?.error || 'Impostazione non salvata.');
+    }
+    setSavingSources(false);
+  };
 
   const apply = useCallback((result: Awaited<ReturnType<typeof fetchStats>>) => {
     if ('error' in result) setError(result.error); else { setStats(result); setError(''); }
@@ -203,6 +222,27 @@ export default function AiDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </section>
+
+            <section className={card}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-xl">
+                  <h2 className="font-bold text-[#0B1B3D]">Fonti dell’assistente</h2>
+                  <p className="text-sm text-slate-600">
+                    {stats.settings.documentsEnabled
+                      ? 'Risponde con gli articoli del portale e con i documenti ufficiali pubblicati nelle sezioni. Ogni utente può comunque escludere i documenti dalla propria chat.'
+                      : 'Risponde solo con gli articoli scritti nel portale: PDF e altri documenti ufficiali non vengono usati da nessuno. Consuma anche meno quota.'}
+                  </p>
+                </div>
+                <button type="button" role="switch" aria-checked={stats.settings.documentsEnabled} disabled={savingSources}
+                  onClick={() => setDocuments(!stats.settings.documentsEnabled)}
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg border px-3 text-sm font-bold transition-colors disabled:opacity-60 ${stats.settings.documentsEnabled ? 'border-[#0B1B3D]/20 bg-slate-50 text-[#0B1B3D]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+                  <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ${stats.settings.documentsEnabled ? 'bg-[#0B1B3D]' : 'bg-slate-300'}`}>
+                    <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${stats.settings.documentsEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                  </span>
+                  Usa anche i documenti ufficiali
+                </button>
               </div>
             </section>
 
