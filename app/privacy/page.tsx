@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { LegalPage, LegalSection } from '../legal-page';
 import { getLegalContacts, LEGAL_VERSION, MINIMUM_AGE } from '../../lib/legal';
 
-export const metadata: Metadata = { title: 'Informativa privacy · Arbitri TKD' };
+export const metadata: Metadata = { title: 'Informativa privacy · Portale Arbitrale' };
 
 export default function PrivacyPage() {
   const { controller, email } = getLegalContacts();

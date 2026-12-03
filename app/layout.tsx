@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Arbitri TKD",
-  appleWebApp: { capable: true, title: "Arbitri TKD" },
+  title: "Portale Arbitrale",
+  appleWebApp: { capable: true, title: "Portale Arbitrale" },
   icons: { apple: [{ url: "/tkd-launcher-192.png", sizes: "192x192", type: "image/png" }] },
   description: "Portale indipendente con regolamenti e materiali per gli arbitri di taekwondo.",
 };
