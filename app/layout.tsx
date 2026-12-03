@@ -18,10 +18,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FITA Regolamento",
-  appleWebApp: { capable: true, title: "FITA Regolamento" },
-  icons: { apple: [{ url: "/fita-launcher-192.png", sizes: "192x192", type: "image/png" }] },
-  description: "Portale del regolamento e dei materiali per gli arbitri FITA.",
+  title: "Arbitri TKD",
+  appleWebApp: { capable: true, title: "Arbitri TKD" },
+  icons: { apple: [{ url: "/tkd-launcher-192.png", sizes: "192x192", type: "image/png" }] },
+  description: "Portale indipendente con regolamenti e materiali per gli arbitri di taekwondo.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

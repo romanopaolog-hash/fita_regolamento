@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { LegalPage, LegalSection } from '../legal-page';
 import { getLegalContacts, LEGAL_VERSION, MINIMUM_AGE } from '../../lib/legal';
 
-export const metadata: Metadata = { title: 'Termini d’uso · FITA Regolamento' };
+export const metadata: Metadata = { title: 'Termini d’uso · Arbitri TKD' };
 
 export default function TermsPage() {
   const { email } = getLegalContacts();
@@ -13,7 +13,7 @@ export default function TermsPage() {
       <p>Questi termini regolano l’uso del portale. Registrandoti, e accettando di nuovo ogni versione aggiornata, dichiari di averli letti e di accettarli. Versione e momento dell’accettazione restano registrati nel tuo account. Il trattamento dei dati personali è descritto nell’<Link className="underline" href="/privacy">informativa privacy</Link>.</p>
 
       <LegalSection title="1. Natura del portale">
-        <p>Il portale è un’iniziativa non ufficiale, gratuita e senza scopo di lucro, che raccoglie e spiega regolamenti e materiali di Taekwondo per gli arbitri. Non è un servizio della Federazione Italiana Taekwondo (FITA) né di World Taekwondo (WT), non ne esprime posizioni ufficiali e non li impegna in alcun modo.</p>
+        <p>Il portale è un’iniziativa non ufficiale, gratuita e senza scopo di lucro, che raccoglie e spiega regolamenti e materiali di Taekwondo per gli arbitri. Non è un servizio della Federazione Italiana Taekwondo (FITA) né di World Taekwondo (WT), non è affiliato a questi enti, non ne esprime posizioni ufficiali e non li impegna in alcun modo. Nomi e sigle degli enti sono citati solo per indicare i rispettivi regolamenti.</p>
       </LegalSection>
 
       <LegalSection title="2. Requisiti e account">
