@@ -2162,7 +2162,7 @@ export default function FitaTaekwondoApp() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] p-4">
         <section className="w-full min-w-0 max-w-md rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-6">
-          <h1 className="mb-1 text-xl font-black text-[#0B1B3D]">Arbitri TKD</h1>
+          <h1 className="mb-1 text-xl font-black text-[#0B1B3D]">Portale Arbitrale</h1>
           <p className="mb-2 text-[11px] text-slate-500">Progetto indipendente, non affiliato a FITA né a World Taekwondo</p>
           <p className="mb-5 text-sm text-slate-600">Accedi o crea un account per consultare il sito.</p>
           <div className="mb-4"><InstallAppButton /></div>
@@ -2240,9 +2240,9 @@ export default function FitaTaekwondoApp() {
         <div className="hidden md:block bg-[#0B1B3D] text-white text-xs border-b border-slate-800">
           <div className="max-w-7xl mx-auto px-6 h-10 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <span className="font-bold tracking-wider text-slate-300">ARBITRI TKD</span>
+              <span className="font-bold tracking-wider text-slate-300">PORTALE ARBITRALE</span>
               <span className="text-slate-500">|</span>
-              <span className="text-slate-300">Portale indipendente per gli arbitri di taekwondo</span>
+              <span className="text-slate-300">Progetto indipendente per gli arbitri di taekwondo</span>
             </div>
 
             <div className="flex items-center gap-4">

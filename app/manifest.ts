@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Arbitri TKD',
-    short_name: 'Arbitri TKD',
+    name: 'Portale Arbitrale',
+    short_name: 'Portale Arbitrale',
     start_url: '/',
     scope: '/',
     display: 'standalone',

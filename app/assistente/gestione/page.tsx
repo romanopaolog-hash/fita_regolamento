@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import AiDashboard from './ai-dashboard';
 
-export const metadata = { title: 'Assistente AI: consumi e stato · Arbitri TKD' };
+export const metadata = { title: 'Assistente AI: consumi e stato · Portale Arbitrale' };
 
 export default function AiDashboardPage() {
   return (

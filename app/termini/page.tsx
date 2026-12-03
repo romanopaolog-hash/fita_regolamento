@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { LegalPage, LegalSection } from '../legal-page';
 import { getLegalContacts, LEGAL_VERSION, MINIMUM_AGE } from '../../lib/legal';
 
-export const metadata: Metadata = { title: 'Termini d’uso · Arbitri TKD' };
+export const metadata: Metadata = { title: 'Termini d’uso · Portale Arbitrale' };
 
 export default function TermsPage() {
   const { email } = getLegalContacts();

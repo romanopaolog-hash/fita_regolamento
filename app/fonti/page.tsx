@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import SourcesCenter from './sources-center';
 
-export const metadata = { title: 'Documenti ufficiali · Arbitri TKD' };
+export const metadata = { title: 'Documenti ufficiali · Portale Arbitrale' };
 
 export default function SourcesPage() {
   return (

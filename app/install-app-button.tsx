@@ -70,9 +70,9 @@ export default function InstallAppButton() {
       </button>
       {showHelp && createPortal(
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4">
-          <section role="dialog" aria-modal="true" aria-label="Come installare Arbitri TKD" onKeyDown={event => { if (event.key === 'Escape') setShowHelp(false); }} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl">
+          <section role="dialog" aria-modal="true" aria-label="Come installare Portale Arbitrale" onKeyDown={event => { if (event.key === 'Escape') setShowHelp(false); }} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-[#0B1B3D]">Installa Arbitri TKD</h2>
+              <h2 className="text-lg font-bold text-[#0B1B3D]">Installa Portale Arbitrale</h2>
               <button autoFocus type="button" onClick={() => setShowHelp(false)} aria-label="Chiudi le istruzioni" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
             {isAppleMobile ? (
@@ -84,7 +84,7 @@ export default function InstallAppButton() {
             ) : (
               <p className="mt-3 text-sm text-slate-700">In Chrome, apri il menu <strong>⋮</strong>, scegli <strong>Installa e crea scorciatoia</strong> e poi <strong>Installa</strong>. Se Chrome mostra direttamente <strong>Installa app</strong>, scegli quella voce.</p>
             )}
-            <p className="mt-3 text-sm text-slate-600">Apri Arbitri TKD dalla nuova icona e accedi con il tuo account.</p>
+            <p className="mt-3 text-sm text-slate-600">Apri Portale Arbitrale dalla nuova icona e accedi con il tuo account.</p>
           </section>
         </div>, document.body
       )}
